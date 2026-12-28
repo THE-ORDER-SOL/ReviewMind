@@ -4,3 +4,12 @@ Sample-B,2,"The box arrived late, several items were missing.",1672617600000,tru
 Sample-A,3,Average quality and ordinary selection.,1672704000000,false
 Sample-B,1,The package arrived damaged and the jar was broken.,1672790400000,true
 Sample-A,4,Love the new selection.,1672876800000,true
+Sample-B,1,My refund took a month and customer service did not reply.,1672963200000,true
+Sample-A,2,The samples are too small to be worth the price.,1673049600000,false
+Sample-B,2,I cancelled the plan but was charged for another month.,1673136000000,true
+Sample-A,5,Beautiful packaging with fast delivery and amazing quality.,1673222400000,true
+Sample-A,1,I requested a refund because two bottles leaked during shipping.,1673308800000,true
+Sample-B,2,For this price I expected more variety and fewer repeat items.,1673395200000,true
+Sample-A,5,Excellent value for money and full size products every month.,1673481600000,true
+Sample-B,1,The contents are overpriced and the same items keep coming back.,1673568000000,true
+Sample-B,4,The new flavors taste great and the snacks are always fresh.,1673654400000,false

@@ -85,9 +85,47 @@ def create_app(database=None, predictor=None):
             '<a class="status" href="/">← 实时分析</a>')
         return html
 
+    @app.get("/ask")
+    def ask_page():
+        return send_file(ROOT / "ask.html")
+
+    @app.get("/api/corpus")
+    def corpus():
+        from ml.retrieval import current
+        from ml.grounded import configured
+        return jsonify(**current().metadata(), chat=configured())
+
+    @app.post("/api/ask")
+    def ask():
+        from ml.retrieval import current
+        from ml.grounded import configured, generate
+        data = body()
+        question = data.get("question")
+        filters = {k:data.get(k,default) for k,default in
+                   [("product",""),("year",""),("scope","auto")]}
+        use_chat = data.get("generate",False)
+        if (not isinstance(question,str) or not 1<=len(question.strip())<=250 or
+                not isinstance(use_chat,bool) or
+                any(not isinstance(v,str) or len(v)>40 for v in filters.values())):
+            return jsonify(error="请填写 1–250 个字符的问题，并检查筛选条件。"),400
+        try:
+            result = current().search(question.strip(),**filters)
+        except ValueError:
+            return jsonify(error="请检查星级筛选或重新生成索引。"),400
+        if use_chat and result["evidence"]:
+            if configured():
+                try:
+                    result["points"] = generate(question,result)
+                    result["mode"] = "generated"
+                except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError):
+                    result["warning"]="生成服务不可用或引用校验未通过，以下为本地检索结果。"
+            else:
+                result["warning"]="未配置生成服务，以下为本地检索结果。"
+        return jsonify(result)
+
     @app.get("/<name>")
     def asset(name):
-        if name not in {"style.css", "live.css", "live.js", "app.js", "core.js", "comparison.js", "model.js"}:
+        if name not in {"style.css", "live.css", "live.js", "app.js", "core.js", "comparison.js", "model.js","ask.js","ask.css"}:
             abort(404)
         return send_file(ROOT / name)
 

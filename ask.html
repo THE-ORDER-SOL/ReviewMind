@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReviewMind · 评论问答</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/live.css">
+<link rel="stylesheet" href="/ask.css">
+</head>
+<body>
+<header><div class="wrap row top">
+  <a class="logo" href="/"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#3855ed"/><path d="M9 22V14M15 26V9M21 22V13M27 18V9" stroke="white" stroke-width="3.6" stroke-linecap="round"/></svg>ReviewMind</a>
+  <nav><a href="/">实时分析</a><button class="on" aria-current="page">评论问答</button><a href="/dashboard">数据看板 ↗</a></nav>
+  <span class="status" id="engine">正在读取索引</span>
+</div></header>
+<main class="wrap">
+<div class="intro row"><div><h1>评论问答</h1><p id="source">只检索内置评论库，不读取账号历史和临时导入的数据。</p></div>
+<button id="export" disabled>导出问答记录</button></div>
+<form class="card" id="ask">
+  <div class="actions">
+    <select id="product" aria-label="按父商品筛选"><option value="">全部商品</option></select>
+    <select id="year" aria-label="按年份筛选"><option value="">全部年份</option></select>
+    <select id="scope" aria-label="按星级筛选"><option value="auto">自动识别星级</option><option value="low">低星 · 1–2 星</option><option value="middle">中评 · 3 星</option><option value="high">好评 · 4–5 星</option><option value="all">全部星级</option></select>
+    <label id="opt" hidden><input type="checkbox" id="generate"> 将问题和评论片段发给已配置的模型生成摘要</label>
+  </div>
+  <div class="querybox"><input required maxlength="250" aria-label="输入问题" id="question" value="差评主要在抱怨什么？" placeholder="输入问题或英文关键词"><button id="submit" class="primary" disabled>查找答案 →</button></div>
+  <div class="actions examples"><small>常见问题</small><button type="button">差评主要在抱怨什么？</button><button type="button">物流配送有哪些问题？</button><button type="button">退款有哪些问题？</button><button type="button">好评提到哪些优点？</button></div>
+  <p id="notice" role="status">首次加载需要几秒钟。</p>
+</form>
+<section class="qa" id="output" hidden>
+  <article class="card" id="analysis">
+    <div class="row"><h2>回答</h2><span class="tag" id="method"></span></div>
+    <h3 id="asked"></h3><p id="range"></p>
+    <div id="findings"></div><div id="summary"></div><p class="hint" id="caution"></p>
+  </article>
+  <aside class="card"><div class="row"><h2>评论证据</h2><small id="quantity"></small></div><div id="evidence"></div></aside>
+</section>
+<footer>ReviewMind V4 · 星级来自用户评分，主题按关键词归类。引用编号对应数据文件中的原始行号。</footer>
+</main>
+<script src="/ask.js"></script>
+</body>
+</html>

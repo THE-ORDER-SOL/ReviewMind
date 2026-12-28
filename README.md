@@ -4,6 +4,40 @@ A local-first sentiment analysis app for Amazon Reviews 2023. Fine-tune DistilBE
 
 运营人员可以从低星率出发，按商品、年份、已验证购买进行筛选，查看评论主题和对应原文。模型评估页单独展示留出集上的三分类结果。无需云端接口或 API Key。
 
+## V4 · 有原文依据的评论问答
+
+双击 `Start-ReviewMind.cmd`，点击「评论问答」。试问「差评主要在抱怨什么？」或「退款有哪些问题？」。点击 R 编号定位出处，按父商品、年份和星级筛选后再次查询。JSON 导出包含证据正文，请勿将真实评论导出文件提交到 Git。
+
+| 使用场景 | 入口 |
+| --- | --- |
+| 本机实时问答 | [评论问答](http://127.0.0.1:8765/ask) |
+| 本机离线预览 | 双击 `private/ReviewMind-QA.html` 看四个预计算结果 |
+| 公开演示 | `releases/V4/ReviewMind-v4-demo.html` 仅使用模拟数据 |
+| 源码与版本 | 项目根目录是当前源码，`releases/` 存放本地归档，`private/` 存放数据、模型、索引和数据库，两者均由 Git 忽略 |
+
+### 检索和校验
+
+1. 使用同一份 Subscription Boxes 数据，16,216 条星级记录中有 16,205 条含正文。没有数据文件时只使用 `sample.csv` 模拟评论。问答不会读取用户历史或临时上传文件。
+2. 根据常用中文主题词映射英文关键词，按商品、年份和星级筛选并统计全部匹配记录。主题可以重叠。退款等细分关键词会进一步缩小范围。无匹配时直接提示。该功能适用于已覆盖的主题和英文关键词，不能回答任意中文问题或独立判断投诉原因。
+3. 在候选集内使用 TF-IDF 和 DistilBERT 两路排序。通用预训练编码器对前 128 个 token 的非特殊词向量取平均，中心化后计算余弦相似度。使用加权倒数排名融合（k=60，权重 0.55 和 0.45），降低极短样例权重，并对展示的证据做文本去重。向量保存在本机 NumPy 文件中。未生成索引时使用关键词检索。
+4. 主题统计与模型生成分离。4,067 条低星记录中，1,602 条提及价格与价值，1,185 条提及续订与售后，869 条提及规格与数量。这些是关键词命中数，不能解释为因果关系。编号为原始文件的行号，评论展示时清理 HTML 和空白。
+
+### 构建与可选生成
+
+使用下文 V3 的 Python 环境。运行以下命令前先关闭旧服务。首次构建向量会检查原始品类文件及 DistilBERT 基础权重，缺少时尝试下载。不需要重新微调分类模型。
+
+```powershell
+$python = ".\.venv-v3\Scripts\python.exe"
+& $python -m ml.index_reviews
+& $python -m ml.qa_snapshot
+& $python -m ml.qa_snapshot --public-demo
+& $python server.py --open
+```
+
+接口 `GET /api/corpus` 返回商品和年份列表，`POST /api/ask` 接受请求体 `{"question":"退款有哪些问题？","scope":"auto","generate":false}`。可选 product 与 year 使用字符串。scope 支持 auto、low、middle、high、all。
+
+默认返回本地统计、规则建议与引用。若要增加模型摘要，可在启动前通过环境变量设置 `REVIEWMIND_CHAT_URL`（完整的 Chat Completions HTTPS 地址或本机回环 HTTP 地址）、`REVIEWMIND_MODEL`，以及服务需要的 `REVIEWMIND_API_KEY`。不要把密钥写入代码。配置后仍需主动勾选并提交，才会向指定服务发送问题、统计和最多六条评论片段，每条最多 900 个字符。引用编号不在本次检索结果中、格式异常或服务不可用时，页面保留本地结果。编号校验仅验证引用存在，结论是否由原文支持仍需复核。
+
 ## V3 · 实时分析
 
 **已有微调权重的 Windows 电脑**　双击 `Start-ReviewMind.cmd`。启动脚本优先选择项目虚拟环境，随后尝试用户目录下的 Anaconda。保持命令窗口打开，在浏览器使用 [本地工作台](http://127.0.0.1:8765/)。退出时在命令窗口按 Ctrl+C。端口占用时可以在同一 Python 环境执行 `python server.py --port 8766 --open`。
@@ -40,7 +74,7 @@ $python = ".\.venv-v3\Scripts\python.exe"
 | GET /api/history | 仅返回当前账号的记录，每页 20 条，下一页使用 before 参数 |
 | DELETE /api/history/编号 | 以空 JSON 对象删除当前账号的一条记录 |
 
-使用 Node.js 22 运行 `node --test tests/core.test.js tests/views.test.js tests/live.test.js`，在 V3 环境运行 `python -m unittest discover -s tests -v`。接口测试使用 Flask 测试客户端和独立内存数据库，前端测试模拟 DOM。依赖真实数据或权重的测试在缺少相应文件时自动跳过。
+使用 Node.js 22 运行 `node --test tests/core.test.js tests/views.test.js tests/live.test.js tests/ask.test.js`，在 V3 环境运行 `python -m unittest discover -s tests -v`。接口测试使用 Flask 测试客户端和独立内存数据库，前端测试模拟 DOM。依赖真实数据或权重的测试在缺少相应文件时自动跳过。
 
 ## V2 · DistilBERT 与逻辑回归对比
 

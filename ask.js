@@ -1,0 +1,104 @@
+"use strict";
+(()=>{
+  const $=id=>document.getElementById(id);
+  const scopes={low:"1–2 星",middle:"3 星",high:"4–5 星",all:"全部星级"};
+  const fmt=n=>n.toLocaleString("zh-CN");
+  let last=null;
+  function node(tag,cls="",text=""){
+    const n=document.createElement(tag);n.className=cls;n.textContent=text;return n;
+  }
+  function refs(parent,ids){
+    for(const id of ids){
+      const a=node("a","cite","R"+id);a.href="#r"+id;parent.append(a);
+    }
+  }
+  function render(query,data){
+    $("output").hidden=false;
+    $("asked").textContent=query.question;
+    $("method").textContent=data.mode==="generated"?"生成摘要 + 引用":"本地统计与检索";
+    $("range").textContent=[query.product||"全部商品",query.year||"全部年份",scopes[data.scope],
+      fmt(data.total)+" 条含正文的评论",data.method].join(" · ");
+    $("findings").replaceChildren();$("evidence").replaceChildren();$("summary").replaceChildren();
+    $("quantity").textContent=data.evidence.length+" 条示例";
+    $("caution").textContent=[data.warning,data.message].filter(Boolean).join(" ");
+    if(!data.evidence.length)$("evidence").append(node("p","","当前查询没有可引用的评论。"));
+    for(const f of data.findings){
+      const item=node("section","finding"),title=node("div","row");
+      const percent=(100*f.count/data.total).toFixed(1);
+      title.append(node("h3","",f.topic),node("b","",fmt(f.count)+" 条 · "+percent+"%"));
+      const track=node("div","track"),fill=node("span","fill");fill.style.width=percent+"%";track.append(fill);
+      item.append(title,track);
+      if(f.action)item.append(node("p","","建议核查 · "+f.action));
+      refs(item,f.refs);$("findings").append(item);
+    }
+    if(data.points?.length){
+      $("summary").append(node("h3","","模型摘要 · 需对照原文复核"));
+      for(const p of data.points){
+        const text=node("p","",p.text+" ");refs(text,p.refs);$("summary").append(text);
+      }
+    }
+    for(const e of data.evidence){
+      const item=node("article","quote-card");item.id="r"+e.id;item.tabIndex=-1;
+      const top=node("div","row");
+      top.append(node("span","tag","R"+e.id+" · "+e.rating+" 星"),node("small","",e.product+" · "+e.date));
+      item.append(top,node("blockquote","",e.text.slice(0,280)+(e.text.length>280?"…":"")));
+      if(e.text.length>280){
+        const detail=node("details");detail.append(node("summary","","查看完整评论"),node("blockquote","",e.text));
+        item.append(detail);
+      }
+      $("evidence").append(item);
+    }
+  }
+  async function submit(e){
+    e.preventDefault();
+    const query={question:$("question").value.trim(), scope:$("scope").value,
+      product:$("product").value,year:$("year").value,generate:$("generate").checked};
+    if(!query.question)return;
+    $("export").disabled=true;$("output").hidden=true;
+    $("notice").textContent="正在查找相关评论，首次运行需要加载模型…";
+    const controls=[...$("ask").elements];controls.forEach(n=>n.disabled=true);
+    try{
+      const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(query)});
+      const data=await r.json();
+      if(!r.ok)throw Error(data.error||"检索失败。");
+      render(query,data);last={query,data};$("export").disabled=false;$("notice").textContent="";
+    }catch(err){$("notice").textContent="无法完成查询。"+err.message;}
+    finally{controls.forEach(n=>n.disabled=false);}
+  }
+  const offline=globalThis.QA_SNAPSHOT;
+  $("ask").onsubmit=submit;
+  $("export").onclick=()=>{
+    if(!last)return;
+    const url=URL.createObjectURL(new Blob([JSON.stringify(last,null,2)],{type:"application/json"}));
+    const a=node("a");a.href=url;a.download="ReviewMind-evidence.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
+  };
+  const examples=document.querySelectorAll(".examples button");
+  for(const b of examples)b.onclick=()=>{
+    if(offline){
+      for(const item of examples)item.classList.toggle("primary",item===b);
+      const data=offline.answers[b.textContent],query={question:b.textContent};
+      render(query,data);last={query,data};$("export").disabled=false;
+    }else{
+      $("question").value=b.textContent;
+      if(!$("submit").disabled&&!$("generate").checked)$("ask").requestSubmit();
+    }
+  };
+  async function start(){
+    if(offline){
+      $("engine").textContent="离线演示";
+      $("source").textContent=offline.source+" · "+fmt(offline.total)+" 条评分 · "+fmt(offline.valid)+" 条正文";
+      $("notice").textContent="以下为四个预先检索的示例。自定义问题请启动本地服务。";
+      examples[0].click();return;
+    }
+    const r=await fetch("/api/corpus");
+    if(!r.ok)throw Error("corpus");
+    const m=await r.json();
+    $("source").textContent=m.source+" · "+fmt(m.total)+" 条评分 · "+fmt(m.valid)+" 条正文 · "+m.products.length+" 个商品";
+    $("engine").textContent=m.hybrid?"本地混合检索":"本地关键词检索";
+    for(const [id,n] of m.products)$("product").add(new Option(id+" ("+n+")",id));
+    for(const y of m.years)$("year").add(new Option(y+" 年",y));
+    $("opt").hidden=!m.chat;$("generate").checked=false;$("submit").disabled=false;
+    $("ask").requestSubmit();
+  }
+  start().catch(()=>{$("notice").textContent="读取评论库失败，请检查本地服务与索引。";});
+})();
