@@ -1,0 +1,6 @@
+parent_asin,rating,text,timestamp,verified_purchase
+Sample-A,5,"Great value, excellent quality!",1672531200000,true
+Sample-B,2,"The box arrived late, several items were missing.",1672617600000,true
+Sample-A,3,Average quality and ordinary selection.,1672704000000,false
+Sample-B,1,The package arrived damaged and the jar was broken.,1672790400000,true
+Sample-A,4,Love the new selection.,1672876800000,true

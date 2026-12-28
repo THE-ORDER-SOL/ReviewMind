@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReviewMind · 评论分析工作台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap row top">
+<div class="logo"><svg width="35" height="35" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="11" fill="#3855ed"/><path d="M9 22V14M15 26V9M21 22V13M27 18V9" stroke="white" stroke-width="3.6" stroke-linecap="round"/></svg>ReviewMind</div>
+<nav><button data-view="home">数据概览</button><button data-view="reviews">评论检索</button><button data-view="metrics">模型评估</button></nav>
+<div class="status"><i></i>本地运行</div>
+</div></header>
+<main class="wrap">
+<div class="row intro"><div><h1 id="title"></h1><p id="source"></p></div>
+<div class="actions"><button id="export">导出报告</button><button id="import" class="primary">导入评论</button></div></div>
+<div class="row controls" id="filters"><div class="actions">
+<select id="product" aria-label="选择商品"></select><select id="period" aria-label="选择时段"></select>
+<label><input id="verified" type="checkbox"> 仅已验证购买</label></div>
+<button class="link" id="reset">重置筛选</button></div>
+<div id="view"></div>
+<footer>ReviewMind &nbsp; / &nbsp; 仅在此浏览器处理数据 · 关闭页面后清除导入内容</footer>
+</main>
+<dialog id="dialog">
+<div class="row"><h2>导入评论</h2><button class="link" id="close" aria-label="关闭">✕</button></div>
+<p>支持 Amazon Reviews 2023 的 JSONL 或 JSONL.GZ 文件，以及带有 text 和 rating 两列的 UTF-8 CSV 文件。</p>
+<p>可选列为 parent_asin、timestamp 和 verified_purchase。每次最多读取 20,000 条，导入后沿用当前模型。</p>
+<input id="file" type="file" accept=".jsonl,.gz,.csv" hidden>
+<button class="primary" id="choose">选择本地文件</button>
+<button id="restore">恢复内置数据</button>
+<p role="status" id="message"></p>
+</dialog>
+<script src="model.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body></html>

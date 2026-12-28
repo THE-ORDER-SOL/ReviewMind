@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+.env*
+private/
+*.jsonl
+*.gz
+*.csv
+!ml/seed.csv
+!sample.csv
+*.log
+.DS_Store
+Thumbs.db
