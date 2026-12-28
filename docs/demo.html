@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReviewMind · 电商评论分析</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142749;--muted:#5d6f8b;--blue:#324fd9;--teal:#087a71;--line:#dfe6ef}
+body{margin:0;background:#f3f6fb;color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{width:min(1100px,93%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+header>div,.row,nav,.choices,.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div,.row{justify-content:space-between}
+header>div{min-height:70px;padding:12px 0}
+.brand{font:bold 23px "Segoe UI",sans-serif;letter-spacing:-.7px}
+small,footer,p{color:var(--muted)}
+small,footer{font-size:13px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,3.4vw,36px);line-height:1.4;letter-spacing:-.5px}
+h2{font-size:19px;margin-bottom:5px}
+h3{font-size:16px}
+p{margin-top:6px;font-size:14px}
+.intro{margin:32px 0 22px}
+nav{gap:24px;border-bottom:1px solid #d2ddeb;margin:0 0 22px}
+button{font:inherit;background:white;color:var(--ink);border:1px solid #d9e1ee;cursor:pointer;padding:7px 14px;border-radius:9px;font-size:14px;line-height:1.5}
+button:hover{color:var(--blue);border-color:#a5b8f6}
+button:focus-visible{outline:3px solid #8cacf9;outline-offset:2px}
+button[aria-pressed=true]{background:var(--blue);color:white;border-color:var(--blue)}
+nav button,nav button[aria-pressed=true]{border:0;border-radius:0;border-bottom:3px solid transparent;background:none;font-weight:600;font-size:16px;padding:11px 2px;color:var(--muted)}
+nav button[aria-pressed=true]{color:var(--blue);border-color:var(--blue)}
+.choices{margin:16px 0;gap:8px}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px}
+article,aside{padding:26px;border:1px solid var(--line);border-radius:17px;background:white;min-width:0}
+aside{background:#152949;color:white;border:0}
+aside small,aside p{color:#c1cee3}
+aside h2{font-size:23px;line-height:1.45;margin:12px 0 10px}
+aside b{color:#8ce3d6}
+aside hr{margin:20px 0;border:none;border-top:1px solid #39506f}
+.subtitle{font-size:13px;color:var(--muted)}
+.stat{border-top:1px solid var(--line);padding:17px 0 2px;margin-top:17px}
+.value{font-weight:700;font-size:24px}
+.rail{margin:6px 0 10px;height:12px;background:#edf1f7;border-radius:6px;overflow:hidden}
+.rail span{display:block;height:100%;background:var(--blue);border-radius:6px}
+blockquote{margin:18px 0;padding:18px;background:#f2f5fc;border-left:4px solid var(--blue);font-size:20px;font-weight:600;color:#1d355b}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:14px}
+td,th{padding:10px 6px;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--muted);font-size:13px}
+.hit{font-weight:650;color:var(--teal);background:#e6f6f2}
+footer{padding:20px 0 32px}
+[hidden]{display:none!important}
+@media(max-width:820px){.layout{grid-template-columns:1fr}article,aside{padding:18px}nav{gap:14px}nav button{font-size:14px}.intro{margin:21px 0 10px}}
+@media(max-width:450px){header small{font-size:11px}.brand{font-size:19px}nav{justify-content:space-between;gap:4px}.choices button{padding:6px 10px}td,th{padding:9px 4px}}
+</style>
+</head>
+<body>
+<header><div>
+  <span class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#3455ec"/><path d="M9 22V14M15 26V9M21 22V13M27 18V9" stroke="white" stroke-width="3.6" stroke-linecap="round"/></svg>ReviewMind</span>
+  <small>V7　/　离线项目演示</small>
+</div></header>
+<main>
+<div class="intro"><h1>从一条评论到商品决策</h1><p>Amazon Reviews 2023 · Subscription Boxes　/　16,205 条有效正文　/　641 款父商品</p></div>
+<nav aria-label="演示场景" id="tabs"></nav>
+<section id="compare" class="layout">
+  <article>
+    <h2>哪款商品的低星率更高？</h2>
+    <p>固定同一对商品，切换筛选条件，观察结论是否改变。</p>
+    <div class="choices" id="scopes"></div>
+    <div id="bars" aria-live="polite"></div>
+    <p>低星率按 1–2 星评论数除以有效评论数计算。只保留有正文的记录。</p>
+  </article>
+  <aside aria-live="polite">
+    <small>01　/　商品对比</small>
+    <h2 id="lead"></h2><p id="shift"></p><hr>
+    <b id="topic"></b><p id="details"></p>
+    <p>这些数字只反映低星评论里提到了什么。判断是否需要改进前，还要核对原文。</p>
+  </aside>
+</section>
+<section id="classify" class="layout" hidden>
+  <article>
+    <h2>同一句话，加上 Not 会怎样？</h2>
+    <p>以下五条英文为手写示例，分数来自本机微调后的 DistilBERT。</p>
+    <div id="phrases" class="choices"></div>
+    <blockquote id="sentence" lang="en"></blockquote>
+    <div id="scores" aria-live="polite"></div>
+  </article>
+  <aside aria-live="polite">
+    <small>02　/　文本三分类</small>
+    <h2 id="verdict"></h2><p id="confidence"></p><hr>
+    <b>什么时候需要人工复核？</b>
+    <p>最高得分低于 60% 时，工作台提示复核。这个阈值用于演示，softmax 得分未经概率校准。</p>
+    <p>这里只回放预先计算的输出。输入新评论需要启动带微调权重的本地服务。</p>
+  </aside>
+</section>
+<section id="evaluate" class="layout" hidden>
+  <article>
+    <h2>同一批测试样本，哪一类最容易出错？</h2>
+    <p>每行代表星级标签，每列代表模型预测。绿色格子是正确分类数。</p>
+    <div id="models" class="choices"></div>
+    <table><thead><tr><th>标签 / 预测</th><th>负面</th><th>中性</th><th>正面</th><th>弃权</th></tr></thead><tbody id="matrix"></tbody></table>
+    <p id="performance"></p>
+  </article>
+  <aside aria-live="polite">
+    <small>03　/　模型评估</small>
+    <h2 id="recall"></h2><p id="mistakes"></p><hr>
+    <b>为什么同时看 Macro-F1？</b>
+    <p>正面样本占测试集的 63.7%。Macro-F1 给三个类别相同权重，能帮助发现中性评论的识别短板。</p>
+    <p>星级是弱标签。单品类随机切分的成绩不能直接代表新商品表现。</p>
+  </aside>
+</section>
+<footer>公开演示仅含聚合统计与手写样例。页面无需联网，切换条件时在浏览器内重新计算比例。</footer>
+</main>
+<script type="application/json" id="payload">{"groups":{"all/any":[{"product":"B07N1572VL","n":1771,"stars":6660,"low":431,"counts":[163,37,153,187,55,25,13]},{"product":"B07DNLTBG7","n":1176,"stars":4191,"low":356,"counts":[138,46,110,74,77,13,4]}],"all/verified":[{"product":"B07N1572VL","n":1685,"stars":6365,"low":400,"counts":[148,32,130,177,47,22,13]},{"product":"B07DNLTBG7","n":998,"stars":3714,"low":258,"counts":[100,28,73,51,56,9,3]}],"2021/any":[{"product":"B07N1572VL","n":202,"stars":723,"low":60,"counts":[29,6,22,26,10,4,1]},{"product":"B07DNLTBG7","n":93,"stars":394,"low":11,"counts":[4,3,4,4,2,0,1]}],"2022/any":[{"product":"B07N1572VL","n":67,"stars":293,"low":9,"counts":[6,1,3,3,1,1,0]},{"product":"B07DNLTBG7","n":58,"stars":193,"low":21,"counts":[5,2,7,4,2,0,0]}]},"topics":["价格与价值","包装与配送","续订与售后","规格与数量","产品质量","选品与重复","口味与气味"],"prompts":[{"text":"A great starter box","label":"pos","scores":{"neg":0.00204,"neu":0.00319,"pos":0.99477}},{"text":"Not a great starter box","label":"neg","scores":{"neg":0.52733,"neu":0.43707,"pos":0.0356}},{"text":"It was okay, somewhat disappointing but still useful.","label":"neu","scores":{"neg":0.06483,"neu":0.57247,"pos":0.3627}},{"text":"I love the quality and would order again.","label":"pos","scores":{"neg":0.0025,"neu":0.00647,"pos":0.99103}},{"text":"The box arrived broken and I want a refund.","label":"neg","scores":{"neg":0.89545,"neu":0.08924,"pos":0.01531}}],"test":3143,"models":{"baseline":{"accuracy":0.7881005408845052,"macro":0.6414687663865148,"classes":{"neg":{"precision":0.7114914425427873,"recall":0.7302383939774153,"f1-score":0.7207430340557276,"support":797.0},"neu":{"precision":0.2891891891891892,"recall":0.311046511627907,"f1-score":0.29971988795518206,"support":344.0},"pos":{"precision":0.9150460593654043,"recall":0.8931068931068931,"f1-score":0.903943377148635,"support":2002.0}},"matrix":[[582,134,81,0],[152,107,85,0],[84,129,1788,1]]},"distilbert":{"accuracy":0.8125994272987591,"macro":0.6900406699517067,"classes":{"neg":{"precision":0.769433465085639,"recall":0.7327478042659975,"f1-score":0.7506426735218509,"support":797.0},"neu":{"precision":0.3425531914893617,"recall":0.4680232558139535,"f1-score":0.3955773955773956,"support":344.0},"pos":{"precision":0.945141065830721,"recall":0.9035964035964036,"f1-score":0.9239019407558733,"support":2002.0}},"matrix":[[584,170,43,0],[121,161,62,0],[54,139,1809,0]]}}}</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const data=JSON.parse($("payload").textContent);
+const pct=x=>(100*x).toFixed(2)+"%";
+const labels=["负面","中性","正面"];
+function node(tag,text="",cls=""){
+  const item=document.createElement(tag);item.textContent=text;item.className=cls;return item;
+}
+function choices(id,items,change){
+  const controls=items.map((text,i)=>{
+    const item=node("button",text);
+    item.onclick=()=>{
+      controls.forEach(el=>el.setAttribute("aria-pressed",String(item===el)));
+      change(i);
+    };
+    return item;
+  });
+  $(id).replaceChildren(...controls);
+  controls[0].click();
+}
+function bar(title,rate,color,caption){
+  const item=node("div","","stat"), row=node("div","","row");
+  const line=node("div","","rail"), fill=node("span");
+  row.append(node("h3",title),node("span",pct(rate),"value"));
+  fill.style.width=pct(rate);fill.style.background=color;line.append(fill);
+  item.append(row,line);
+  if(caption)item.append(node("small",caption));
+  return item;
+}
+const sections=["compare","classify","evaluate"];
+choices("tabs",["01 商品对比","02 情感分析","03 模型评估"],i=>{
+  sections.forEach((id,j)=>$(id).hidden=i!==j);
+});
+choices("scopes",["全部年份","仅已验证购买","2021 年","2022 年"],i=>{
+  const pair=data.groups[["all/any","all/verified","2021/any","2022/any"][i]];
+  $("bars").replaceChildren(...pair.map((r,j)=>bar((j?"B":"A")+" · "+r.product,r.low/r.n,j?"#087a71":"#324fd9",
+      r.low+" 条低星 / "+r.n+" 条有效评论　·　平均 "+(r.stars/r.n).toFixed(2)+" 星")));
+  const [a,b]=pair;
+  const gap=a.low/a.n-b.low/b.n;
+  $("lead").textContent=(gap>0?"A":"B")+" 的低星率高出 "+(Math.abs(gap)*100).toFixed(2)+" 个百分点";
+  $("shift").textContent=[
+    "A 的低星条数更多，但它的评论总量也更大。试着只看 2021 年，看看哪款的低星率更高。",
+    "筛选已验证购买后，两款的低星率差距缩小。购买验证状态可能与样本构成相关。",
+    "这一年的排序与全部年份相反。B 仅有 93 条有效评论，解读时需同时考虑样本量。",
+    "两款各自只有几十条有效评论。单年差异需要结合其他年份一起看。"
+  ][i];
+  const diffs=a.counts.map((n,j)=>Math.abs(n/a.n-b.counts[j]/b.n));
+  const t=diffs.indexOf(Math.max(...diffs));
+  $("topic").textContent="提及率差异最大 · "+data.topics[t];
+  $("details").textContent="该主题的低星评论占各自全部有效评论的比例为 A "+pct(a.counts[t]/a.n)+"，B "+pct(b.counts[t]/b.n)+"。";
+});
+choices("phrases",["肯定句","否定句","褒贬混合","回购","破损"],i=>{
+  const sample=data.prompts[i], keys=["neg","neu","pos"];
+  $("sentence").textContent=sample.text;
+  $("scores").replaceChildren(...keys.map((k,j)=>bar(labels[j],sample.scores[k],["#ce6846","#7183a4","#087a71"][j])));
+  const score=sample.scores[sample.label];
+  $("verdict").textContent="模型判断为"+labels[keys.indexOf(sample.label)]+" · "+pct(score);
+  $("confidence").textContent=score<.6?"前两类得分接近，建议回看原文，特别留意否定词和转折。":"该类别得分超过复核提示阈值。试试其他句子，观察三个类别的相对得分。";
+});
+choices("models",["TF-IDF + 逻辑回归","DistilBERT"],i=>{
+  const m=data.models[i?"distilbert":"baseline"];
+  $("matrix").replaceChildren(...m.matrix.map((row,j)=>{
+    const tr=node("tr");tr.append(node("th",labels[j]),...row.map((n,k)=>node("td",String(n),k===j?"hit":"")));return tr;
+  }));
+  $("performance").textContent="测试集 "+data.test+" 条　·　准确率 "+pct(m.accuracy)+"　·　Macro-F1 "+m.macro.toFixed(4);
+  $("recall").textContent="中性召回率 "+pct(m.classes.neu.recall);
+  const [neg,ok,pos]=m.matrix[1];
+  $("mistakes").textContent="344 条中性样本中，"+ok+" 条判断正确，"+neg+" 条判为负面，"+pos+" 条判为正面。";
+});
+</script>
+</body>
+</html>

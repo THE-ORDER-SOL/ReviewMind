@@ -9,7 +9,7 @@ from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_file, session
 from sqlalchemy import Column, ForeignKey, Integer, JSON, MetaData, String, Table, create_engine, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.serving import make_server
 
@@ -74,6 +74,21 @@ def create_app(database=None, predictor=None):
     @app.get("/")
     def home():
         return send_file(ROOT / "live.html")
+
+    @app.get("/demo")
+    def demo():
+        return send_file(ROOT / "docs" / "demo.html")
+
+    @app.get("/healthz")
+    def health():
+        try:
+            with engine.connect() as con:
+                con.execute(select(accounts.c.id).limit(0)).close()
+        except SQLAlchemyError:
+            return jsonify(status="unavailable"), 503
+        return jsonify(status="ok",
+                       corpus="amazon" if (PRIVATE/"Subscription_Boxes.jsonl.gz").is_file() else "sample",
+                       checkpoint=model_available())
 
     @app.get("/dashboard")
     def dashboard():

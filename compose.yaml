@@ -1,0 +1,18 @@
+services:
+  reviewmind:
+    build:
+      context: .
+      target: demo
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - history:/var/lib/reviewmind
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  history: {}

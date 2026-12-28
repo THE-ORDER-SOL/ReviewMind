@@ -13,7 +13,7 @@ if not defined PYTHON_EXE if exist "%USERPROFILE%\anaconda3\python.exe" (
   set "PATH=%USERPROFILE%\anaconda3\Library\bin;%PATH%"
 )
 if not defined PYTHON_EXE set "PYTHON_EXE=python"
-echo ReviewMind V6 - Keep this window open. Press Ctrl+C to stop.
+echo ReviewMind V7 - Keep this window open. Press Ctrl+C to stop.
 "%PYTHON_EXE%" server.py --open
 if errorlevel 1 (
   echo Could not start. Check the V3 setup in README.md or try python server.py --port 8766 --open

@@ -1,0 +1,11 @@
+services:
+  reviewmind:
+    build:
+      target: cpu
+    volumes:
+      - type: bind
+        source: ./private
+        target: /app/private
+        read_only: true
+        bind:
+          create_host_path: false

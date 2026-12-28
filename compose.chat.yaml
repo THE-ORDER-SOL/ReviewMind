@@ -1,0 +1,6 @@
+services:
+  reviewmind:
+    environment:
+      - REVIEWMIND_CHAT_URL
+      - REVIEWMIND_MODEL
+      - REVIEWMIND_API_KEY

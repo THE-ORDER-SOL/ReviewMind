@@ -165,6 +165,7 @@ $("more").onclick=()=>getHistory(true);$("reload").onclick=()=>getHistory();
 resetOutput();
 api("status").then(data=>{
   ready=data.ready;setUser(data.user);$("run").disabled=!ready;
+  $("noModel").hidden=ready;
   $("status").textContent=ready?"●  本地模型可用":"未找到微调权重，请先完成 V2 训练";
   $("status").classList.toggle("off",!ready);
 }).catch(()=>{$("status").textContent="服务未连接，请运行启动脚本";$("status").classList.add("off");});
