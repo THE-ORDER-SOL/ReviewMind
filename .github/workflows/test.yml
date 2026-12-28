@@ -11,4 +11,9 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/core.test.js tests/views.test.js
-      - run: python -m py_compile ml/train.py build.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m py_compile ml/*.py build.py
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v

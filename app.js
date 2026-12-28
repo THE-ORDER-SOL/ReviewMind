@@ -13,10 +13,13 @@ const paths=[
 $("import").insertAdjacentHTML("afterbegin",icon("M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"));
 $("export").insertAdjacentHTML("afterbegin",icon("M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5"));
 const colors=["#3455ec","#f1a120","#0ba684","#f47952"];
-const titles={home:"评论概览",reviews:"评论检索",metrics:"模型评估"};
+const titles={home:"评论概览",reviews:"评论检索",metrics:"基线评估",compare:"模型对比"};
 const report=MODEL.report;
 const builtIn=globalThis.AMAZON?AMAZON.map(normalize):demo();
-if(report&&globalThis.AMAZON)report.test_ids.forEach(id=>builtIn[id].test=true);
+if(report&&globalThis.AMAZON)report.test_ids.forEach((id,i)=>{
+  builtIn[id].test=true;
+  if(MODEL.paired)builtIn[id].pair=[MODEL.paired.baseline[i],MODEL.paired.distilbert[i]];
+});
 const initial=globalThis.AMAZON?"Amazon Reviews 2023  ·  Subscription Boxes":"模拟数据  ·  订阅盒样例";
 let rows,source,page="home",pageNum=0,subset=[],summary,topic="",mode="",query="",sent="";
 function options(id,items){
@@ -96,17 +99,53 @@ function metrics(){
   return stats+'<div class="grid"><section class="card"><h2>各类预测表现</h2><table><tr><th>星级标签</th><th>精确率</th><th>召回率</th><th>F1</th><th>条数</th></tr>'+table+'</table><p>未识别按错误计入总数。3 星可能包含褒贬混合的评价。建议优先复核中性样本。</p></section><section class="card"><h2>混淆矩阵</h2><table><tr><th>标签 / 预测</th><th>负面</th><th>中性</th><th>正面</th><th>未识别</th></tr>'+matrix+'</table>'+(rows===builtIn?'<button class="link" data-mode="error">查看测试集分歧样本 →</button>':'<p>恢复内置数据后可查看分歧样本。</p>')+'</section></div>'+
     '<section class="card"><h2>实验口径</h2><p>Amazon Reviews 2023 · Subscription Boxes。按清洗后的文本去重，用星级作为近似标签。1–2 星为负面，3 星为中性，4–5 星为正面。仅使用正文训练 TF-IDF + 逻辑回归，随机种子 42。</p><p>测试集与训练集可包含相同商品或用户。这里的指标不代表跨商品、跨时间或其他品类的泛化能力。报告固定对应内置模型，与筛选和外部文件无关。</p></section>';
 }
+function compare(){
+  const b=globalThis.BENCHMARK;
+  if(!b)return '<div class="card empty">尚未加载对比结果</div>';
+  const lr=b.baseline,deep=b.distilbert;
+  const delta=(x,y)=>((x-y)>0?"+":"")+((x-y)*100).toFixed(2)+" 个百分点";
+  const stats=statCards([["DistilBERT 准确率",(deep.accuracy*100).toFixed(2)+"%",delta(deep.accuracy,lr.accuracy)],
+    ["Macro-F1",deep.macro.toFixed(4),"逻辑回归 "+lr.macro.toFixed(4)],
+    ["中性 F1",deep.classes.neu["f1-score"].toFixed(4),"逻辑回归 "+lr.classes.neu["f1-score"].toFixed(4)],
+    ["测试集",fmt(b.test),"两个模型共享样本"]]);
+  const groups=[["准确率",lr.accuracy,deep.accuracy],["Macro-F1",lr.macro,deep.macro],
+    ...["neg","neu","pos"].map(k=>[label[k]+" F1",lr.classes[k]["f1-score"],deep.classes[k]["f1-score"]])];
+  const bars=groups.map(([name,l,d])=>'<div class="paired"><b>'+name+'</b><div>'+
+    [l,d].map((v,i)=>'<div class="line"><span class="track"><span class="fill" style="width:'+v*100+'%;background:'+(i?"#3557eb":"#98b5c7")+'"></span></span>'+v.toFixed(4)+'</div>').join("")+'</div></div>').join("");
+  const history=b.history.map(h=>'<tr class="'+(h.epoch===b.best_epoch?"diag":"")+'"><td>'+h.epoch+'</td><td>'+h.train_loss.toFixed(3)+'</td><td>'+pct(h.val_accuracy)+'</td><td>'+h.val_macro.toFixed(4)+'</td></tr>').join("");
+  const matrix=deep.matrix.map((line,i)=>'<tr><td>'+["负面","中性","正面"][i]+'</td>'+line.slice(0,3).map((n,j)=>'<td class="'+(i===j?"diag":"")+'">'+n+'</td>').join("")+'</tr>').join("");
+  const canInspect=MODEL.paired&&rows===builtIn;
+  return stats+'<div class="grid"><section class="card"><div class="row"><h2>同一测试集上的表现</h2><div class="legend"><span><i style="background:#98b5c7"></i>逻辑回归</span><span><i></i>DistilBERT</span></div></div>'+bars+'</section>'+
+    '<section class="card"><h2>验证集选模</h2><table><tr><th>轮次</th><th>训练损失</th><th>准确率</th><th>Macro-F1</th></tr>'+history+'</table><p>按验证集 Macro-F1 最高值选择第 '+b.best_epoch+' 轮，再用选定权重评估测试集。</p><p>训练 '+fmt(b.train)+' 条，验证 '+fmt(b.val)+' 条。最长 '+b.max_length+' 个 token，每批 '+b.batch+' 条。</p></section></div>'+
+    '<div class="grid"><section class="card"><h2>DistilBERT 混淆矩阵</h2><table><tr><th>星级标签 / 预测</th><th>负面</th><th>中性</th><th>正面</th></tr>'+matrix+'</table>'+
+    (canInspect?'<div class="actions"><button data-mode="improved">仅深度模型命中</button><button data-mode="regressed">仅基线命中</button><button data-mode="bothWrong">两者均未命中</button></div>':'<p>逐条预测仅在本地训练后生成的内置数据中可查。</p>')+'</section>'+
+    '<section class="card"><h2>如何理解这些数字</h2><p>实验固定使用订阅盒英文评论，按正文去重并分层划分。星级是近似情感标签，模型只读正文。训练集和测试集可能包含同一商品或用户。</p><p>为留出验证集，这里重新训练了逻辑回归。首页、外部导入及基线评估仍使用第一版模型。此页展示独立实验，切换文件不会改变指标。</p></section></div>';
+}
+function pairMatches(r,filter){
+  if(!r.pair)return false;
+  const actual=byStars(r.rating),left=r.pair[0]===actual,right=r.pair[1]===actual;
+  return filter==="improved"?!left&&right:filter==="regressed"?left&&!right:!left&&!right;
+}
+const pairModes=[["improved","仅深度模型命中"],["regressed","仅基线命中"],["bothWrong","两者均未命中"]];
+function isPair(){return pairModes.some(([k])=>k===mode);}
 function searchPanel(){
   return '<section class="card"><div class="actions"><input class="search" id="query" placeholder="搜索评论或商品编号" aria-label="搜索评论或商品编号"><select id="mode" aria-label="筛选评论"></select><select id="sent" aria-label="筛选预测结果"></select><select id="topic" aria-label="筛选主题"></select></div><div id="results"></div></section>';
 }
 function results(){
   const key=query.toLowerCase();
-  const found=subset.filter(r=>(!sent||r.sent===sent)&&(!topic||r.tags.includes(topic))&&
-    (!mode||(mode==="low"?r.rating<=2:mode==="error"?r.test&&r.sent!==byStars(r.rating):r.sent!=="unk"&&r.sent!==byStars(r.rating)))&&
+  const paired=isPair();
+  const found=subset.filter(r=>(!sent||(paired?r.pair?.[1]:r.sent)===sent)&&(!topic||r.tags.includes(topic))&&
+    (!mode||(paired?pairMatches(r,mode):mode==="low"?r.rating<=2:mode==="error"?r.test&&r.sent!==byStars(r.rating):r.sent!=="unk"&&r.sent!==byStars(r.rating)))&&
     (!key||r.text.toLowerCase().includes(key)||r.product.toLowerCase().includes(key)));
   const pages=Math.max(1,Math.ceil(found.length/10));
   pageNum=Math.max(0,Math.min(pageNum,pages-1));
-  const list=found.slice(pageNum*10,pageNum*10+10).map(r=>'<article class="review"><div class="row"><div class="line"><b>'+escapeText(r.product)+'</b><span class="stars">'+"★".repeat(r.rating)+"☆".repeat(5-r.rating)+'</span><small>'+r.date+(r.verified?" · 已验证购买":"")+'</small></div><span class="tag '+r.sent+'">预测 · '+label[r.sent]+'</span></div><p>'+escapeText(r.text||"（无正文）")+'</p><small>'+r.tags.join(" / ")+(r.test?" · 测试集":"")+'</small></article>').join("");
+  const badge=(title,k)=>'<span class="tag '+k+'">'+title+' · '+label[k]+'</span>';
+  const list=found.slice(pageNum*10,pageNum*10+10).map(r=>{
+    const predictions=paired?badge("星级标签",byStars(r.rating))+badge("逻辑回归",r.pair[0])+badge("DistilBERT",r.pair[1]):badge("预测",r.sent);
+    return '<article class="review"><div class="row"><div class="line"><b>'+escapeText(r.product)+'</b><span class="stars">'+"★".repeat(r.rating)+"☆".repeat(5-r.rating)+'</span><small>'+r.date+(r.verified?" · 已验证购买":"")+'</small></div><div class="compare-badges">'+predictions+'</div></div><p>'+escapeText(r.text||"（无正文）")+'</p><small>'+r.tags.join(" / ")+(r.test?" · 测试集":"")+'</small></article>';
+  }).join("");
+  $("sent").setAttribute?.("aria-label",paired?"筛选 DistilBERT 预测":"筛选基线预测");
+  if($("sent").options)$("sent").options[0].textContent=paired?"DistilBERT 情感":"全部情感";
   $("results").innerHTML='<div class="row pager"><b>'+fmt(found.length)+' 条匹配</b><div class="actions"><button id="prev" '+(pageNum?"":"disabled")+'>上一页</button><small>'+(pageNum+1)+' / '+pages+'</small><button id="next" '+(pageNum+1>=pages?"disabled":"")+'>下一页</button></div></div>'+(list||'<div class="empty">没有匹配的评论，请调整筛选条件。</div>');
   $("prev").onclick=()=>{pageNum--;results();};$("next").onclick=()=>{pageNum++;results();};
 }
@@ -116,19 +155,20 @@ function clearFilters(){
 }
 function go(next,filter="",tag=""){
   page=next;mode=filter;topic=tag;query=sent="";pageNum=0;
-  if(mode==="error")clearFilters();
+  if(mode==="error"||isPair())clearFilters();
   render();window.scrollTo(0,0);
 }
 function render(){
   subset=rows.filter(r=>(!$("product").value||r.product===$("product").value)&&r.date.startsWith($("period").value)&&(!$("verified").checked||r.verified));
   summary=summarize(subset);
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===page));
-  $("filters").hidden=page==="metrics";
+  $("filters").hidden=page==="metrics"||page==="compare";
   $("title").textContent=titles[page];
   $("source").textContent=page==="metrics"?"TF-IDF + Logistic Regression  ·  三分类":source+"  ·  "+(MODEL.demo?"样例模型":"英文订阅盒模型");
-  $("view").innerHTML=page==="home"?home():page==="metrics"?metrics():searchPanel();
+  if(page==="compare")$("source").textContent="Amazon Reviews 2023  ·  Subscription Boxes  /  V2 实验";
+  $("view").innerHTML=page==="home"?home():page==="metrics"?metrics():page==="compare"?compare():searchPanel();
   if(page==="reviews"){
-    options("mode",[["","全部星级"],["low","仅低星评论"],["diff","预测与星级不一致"],...(report&&rows===builtIn?[["error","测试集分歧"]]:[])]);
+    options("mode",[["","全部星级"],["low","仅低星评论"],["diff","预测与星级不一致"],...(report&&rows===builtIn?[["error","测试集分歧"]]:[]),...(MODEL.paired&&rows===builtIn?pairModes:[])]);
     options("sent",[["","全部情感"],...Object.entries(label)]);
     options("topic",[["","全部主题"],...topics.map(([t])=>[t,t])]);
     for(const [k,v] of Object.entries({mode,sent,topic,query})){

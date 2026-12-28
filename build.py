@@ -43,12 +43,23 @@ def js(obj):
 def build():
     rows = get_data()
     model = train(SOURCE, 50000, True)
+    benchmark = (ROOT / "comparison.js").read_text(encoding="utf-8")
+    if (STORE / "v2" / "comparison.json").exists():
+        from ml.publish_metrics import read_experiment, summarize_experiment
+        experiment = read_experiment()
+        if experiment["test_ids"] != model["report"]["test_ids"]:
+            raise ValueError("Test IDs changed. Re-run python -m ml.experiment")
+        benchmark = "globalThis.BENCHMARK=" + js(summarize_experiment(experiment)) + ";"
+        model["paired"] = experiment["predictions"]
     page = (ROOT / "index.html").read_text(encoding="utf-8")
+    page = page.replace('<script src="comparison.js"></script>', '')
     page = page.replace('<link rel="stylesheet" href="style.css">',
                         "<style>" + (ROOT / "style.css").read_text(encoding="utf-8") + "</style>")
     sources = {"model": "globalThis.MODEL=" + js(model) + ";\nglobalThis.AMAZON=" + js(rows) + ";"}
     for key in ("model", "core", "app"):
         content = sources[key] if key in sources else (ROOT / (key + ".js")).read_text(encoding="utf-8")
+        if key == "app":
+            content = benchmark + "\n" + content
         page = page.replace(f'<script src="{key}.js"></script>', "<script>\n" + content + "\n</script>")
     target = STORE / "ReviewMind.html"
     target.write_text(page, encoding="utf-8")

@@ -19,7 +19,11 @@ function renderScripts(code){
   return {element,run:expr=>vm.runInContext(expr,scope)};
 }
 test("sample dashboard renders, filters and escapes user input",()=>{
-  const {run,element}=renderScripts(["model.js","core.js","app.js"].map(read));
+  const {run,element}=renderScripts(["model.js","core.js","comparison.js","app.js"].map(read));
+  run("go('compare')");
+  assert.match(element("view").innerHTML,/DistilBERT/);
+  assert.ok(run("BENCHMARK.test===3143 && !BENCHMARK.predictions && !BENCHMARK.test_ids"));
+  run("go('home')");
   assert.match(element("view").innerHTML,/评论趋势/);
   run("go('reviews','low','产品质量')");
   assert.match(element("results").innerHTML,/Poor quality/);
@@ -38,11 +42,20 @@ test("generated local views use real data and expose holdout errors",{
   assert.equal(run("summary.n"),16216);
   assert.equal(run("summary.low"),4067);
   assert.match(element("view").innerHTML,/16,216/);
-  console.log(run("JSON.stringify(summary.counts.map(t=>[t.name,t.n]))"));
   run("$('period').value='2021';render()");
   assert.equal(run("summary.n"),3674);
   run("go('metrics')");
   assert.match(element("view").innerHTML,/0.6343/);
   run("go('reviews','error')");
   assert.match(element("results").innerHTML,/677 条匹配/);
+  if(run("!!MODEL.paired")){
+    run("go('compare')");
+    assert.match(element("view").innerHTML,/仅深度模型命中/);
+    for(const mode of ["improved","regressed","bothWrong"]){
+      run("go('reviews','"+mode+"')");
+      const count=run("builtIn.filter(r=>pairMatches(r,mode)).length");
+      assert.ok(element("results").innerHTML.includes(count.toLocaleString("en-US")+" 条匹配"));
+      assert.match(element("results").innerHTML,/DistilBERT/);
+    }
+  }
 });
