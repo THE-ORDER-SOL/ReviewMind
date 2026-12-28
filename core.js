@@ -46,7 +46,7 @@ function normalize(r){
     tags:tags.length?tags:["其他"],sent:predict(text)};
 }
 
-function csvRows(s){
+function csvRows(s,textOnly=false){
   const rows=[];
   let cells=[],v="",quoted=false;
   for(let i=0;i<=s.length;i++){
@@ -64,11 +64,11 @@ function csvRows(s){
   }
   if(quoted)throw Error("CSV 存在未闭合的引号");
   const headers=rows.shift()||[];
-  if(!headers.includes("rating")||!headers.includes("text"))throw Error("CSV 需要 rating 和 text 列");
+  if(!headers.includes("text")||(!textOnly&&!headers.includes("rating")))throw Error(textOnly?"CSV 需要 text 列":"CSV 需要 rating 和 text 列");
   return rows.map(row=>Object.fromEntries(headers.map((h,i)=>[h,row[i]])));
 }
 
-async function parseFile(file){
+async function parseFile(file,textOnly=false){
   const csv=/\.csv$/i.test(file.name);
   if(!csv&&!/\.jsonl(\.gz)?$/i.test(file.name))throw Error("请选择 CSV、JSONL 或 JSONL.GZ");
   let stream=file.stream();
@@ -79,7 +79,7 @@ async function parseFile(file){
     if(!line.trim())return;
     try{
       const obj=JSON.parse(line);
-      if(!obj||!("text" in obj)||![1,2,3,4,5].includes(+obj.rating))bad++;
+      if(!obj||typeof obj.text!=="string"||(!textOnly&&![1,2,3,4,5].includes(+obj.rating)))bad++;
       else rows.push(obj);
     }catch{bad++;}
   }
@@ -97,12 +97,12 @@ async function parseFile(file){
       if(limited){await reader.cancel();break;}
     }
   }
-  if(csv){rows=csvRows(raw);limited=rows.length>20000;rows=rows.slice(0,20000);}
+  if(csv){rows=csvRows(raw,textOnly);limited=rows.length>20000;rows=rows.slice(0,20000);}
   else if(!limited&&raw.trim()){
     if(rows.length<20000)parseLine(raw);else limited=true;
   }
-  const valid=rows.map(normalize).filter(Boolean);
-  if(!valid.length)throw Error("未找到有效评论，请检查 text 和 rating（1–5 星）");
+  const valid=textOnly?rows.filter(r=>typeof r.text==="string"&&r.text.trim()):rows.map(normalize).filter(Boolean);
+  if(!valid.length)throw Error(textOnly?"未找到有效评论，请检查 text 字段":"未找到有效评论，请检查 text 和 rating（1–5 星）");
   return {rows:valid,skipped:bad+rows.length-valid.length,limited};
 }
 

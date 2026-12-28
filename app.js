@@ -202,3 +202,4 @@ $("file").onchange=async e=>{
   finally{e.target.value="";$("choose").disabled=false;}
 };
 loadData(builtIn,initial);
+if(globalThis.location?.hash==="#compare")go("compare");

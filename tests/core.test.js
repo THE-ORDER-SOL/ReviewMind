@@ -37,6 +37,15 @@ test("demo aggregates reconcile",()=>{
   assert.equal(s.months.reduce((a,b)=>a+b.n,0),s.n);
   assert.equal(Object.values(s.sentiments).reduce((a,b)=>a+b,0),s.n);
 });
+test("live analysis accepts text-only CSV and JSONL without weakening dashboard validation",async()=>{
+  const csv=new File(['text\n"great, nice"\n'], "example.csv");
+  assert.equal((await parseFile(csv,true)).rows[0].text,"great, nice");
+  await assert.rejects(()=>parseFile(csv),/rating/);
+  const file=new File(['{"text":"nice"}\n{"text":1}'], "example.jsonl");
+  const parsed=await parseFile(file,true);
+  assert.equal(parsed.rows.length,1);
+  assert.equal(parsed.skipped,1);
+});
 test("browser inference reproduces the scikit-learn holdout matrix",{skip:!fs.existsSync(html)},()=>{
   const page=fs.readFileSync(html,"utf8").replaceAll("\r\n","\n");
   const model=JSON.parse(page.split("globalThis.MODEL=")[1].split(";\nglobalThis.AMAZON=")[0]);

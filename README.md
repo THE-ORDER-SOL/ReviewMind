@@ -1,8 +1,46 @@
 # ReviewMind | 电商评论分析与决策工作台
 
-A local-first dashboard for Amazon Reviews 2023. Fine-tune DistilBERT, compare it with TF-IDF + logistic regression on a shared holdout, and inspect the reviews where each model succeeds or fails. The public demo includes aggregate results only.
+A local-first sentiment analysis app for Amazon Reviews 2023. Fine-tune DistilBERT, compare it with TF-IDF + logistic regression on a shared holdout, and use the saved model to score new reviews in the browser through a local Flask service.
 
 运营人员可以从低星率出发，按商品、年份、已验证购买进行筛选，查看评论主题和对应原文。模型评估页单独展示留出集上的三分类结果。无需云端接口或 API Key。
+
+## V3 · 实时分析
+
+**已有微调权重的 Windows 电脑**　双击 `Start-ReviewMind.cmd`。启动脚本优先选择项目虚拟环境，随后尝试用户目录下的 Anaconda。保持命令窗口打开，在浏览器使用 [本地工作台](http://127.0.0.1:8765/)。退出时在命令窗口按 Ctrl+C。端口占用时可以在同一 Python 环境执行 `python server.py --port 8766 --open`。
+
+**面试演示**　选择「否定句对照」，点击「开始分析」。比较 “Not a great starter box” 和 “A great starter box” 的三类分数，再点击「查看模型对比」解释测试集上的表现。得分来自 softmax，未经概率校准。模型只使用正文，页面的 60% 复核提示是展示规则。
+
+- 实时页支持每行一条英文评论或带 `text` 字段的 UTF-8 CSV、JSONL、JSONL.GZ 文件。文件先在浏览器解析，每次从最多 20,000 条记录中选前 200 条合格评论，每条不超过 4,000 字符。按每组 16 条顺序送入本机服务，支持导出 JSON。模型每条只读前 128 个 token。导入文件后仍需点击开始分析。
+- 服务首次预测时加载模型，后续复用同一份 CPU 权重。仅开放本机回环地址，定位为个人项目演示。游客可以直接分析。登录后自愿勾选保存，逐批写入本地数据库 `private/history.db`，记录包括评论原文、得分和时间。批次中途失败时已写入的批次保留。退出登录不会删除记录，可在历史页逐条删除。服务重启后需要重新登录。请勿上传数据库或使用个人常用密码。
+- 「数据看板」保留 V1 的浏览器逻辑回归分析与 V2 的固定实验结果。若已构建本地完整版，会使用其中的真实评论。公开演示的看板使用合成数据。实时预测结果与看板统计分开。
+
+### 首次从源码安装
+
+公开源码包不含原始评论、账号、数据库或模型文件。可直接打开 `index.html` 查看离线演示。要运行新评论预测，请使用 Python 3.11，在项目根目录执行下列 PowerShell 命令。已有 `private/v2/checkpoint/` 的用户可跳过训练。
+
+```powershell
+py -3.11 -m venv .venv-v3
+$python = ".\.venv-v3\Scripts\python.exe"
+& $python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+& $python -m pip install -r requirements-v3.txt
+& $python -m ml.experiment
+& $python server.py --open
+```
+
+如需本地完整版看板，再按下文使用 V1 环境运行 `build.py`。SQLAlchemy 默认连接 SQLite，可选环境变量 `REVIEWMIND_DATABASE_URL`，使用其他数据库时需要匹配的驱动。当前已验证的是 SQLite。本机既有环境运行于 Flask 2.2.2 和 SQLAlchemy 1.4.39，新安装的依赖清单选用 Flask 3.1 与 SQLAlchemy 2 系列。
+
+### 接口和测试
+
+| 方法与路径 | 功能 |
+| --- | --- |
+| GET /api/status | 返回当前用户名、检查点是否存在和输入限制 |
+| POST /api/predict | JSON 请求体 `{"texts":["Not a great starter box"],"save":false}`，返回原文、标签和三类得分 |
+| POST /api/register、/api/login | JSON 请求体包含 name 与 password，成功后使用会话 Cookie |
+| POST /api/logout | 以空 JSON 对象退出当前会话 |
+| GET /api/history | 仅返回当前账号的记录，每页 20 条，下一页使用 before 参数 |
+| DELETE /api/history/编号 | 以空 JSON 对象删除当前账号的一条记录 |
+
+使用 Node.js 22 运行 `node --test tests/core.test.js tests/views.test.js tests/live.test.js`，在 V3 环境运行 `python -m unittest discover -s tests -v`。接口测试使用 Flask 测试客户端和独立内存数据库，前端测试模拟 DOM。依赖真实数据或权重的测试在缺少相应文件时自动跳过。
 
 ## V2 · DistilBERT 与逻辑回归对比
 

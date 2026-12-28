@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReviewMind · 实时情感分析</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/live.css">
+</head>
+<body>
+<header><div class="wrap row top">
+  <a class="logo" href="/"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#3855ed"/><path d="M9 22V14M15 26V9M21 22V13M27 18V9" stroke="white" stroke-width="3.6" stroke-linecap="round"/></svg>ReviewMind</a>
+  <nav><button id="analyzeTab" class="on">实时分析</button><a href="/dashboard">数据看板 ↗</a><button id="historyTab">分析历史</button></nav>
+  <button id="account">登录 / 注册</button>
+</div></header>
+<main class="wrap">
+<section id="studio">
+  <div class="intro row"><div><h1>评论情感分析</h1><p>输入英文评论，查看模型对正面、中性和负面的判断。</p></div>
+  <div class="status" id="status" role="status">正在检查本地模型…</div></div>
+  <div class="workspace">
+  <section class="card editor">
+    <div class="row"><h2>评论原文</h2><button class="link" id="upload">导入文件 ↑</button></div>
+    <input id="file" type="file" accept=".csv,.jsonl,.gz" hidden>
+    <p class="hint">每行一条，最多 200 条。文件需含 text 字段，支持 CSV、JSONL 或 JSONL.GZ。</p>
+    <textarea id="texts" spellcheck="false" aria-label="英文评论" placeholder="粘贴英文评论，或试试下方示例…" rows="7">Not a great starter box</textarea>
+    <div class="row counter"><small id="count"></small><button id="clear" class="link">清空</button></div>
+    <div class="examples actions"><small>试一试</small><button data-example="0">正面反馈</button><button data-example="1">褒贬混合</button><button data-example="2">否定句对照</button></div>
+    <div class="row runrow">
+      <label><input id="save" type="checkbox" disabled> 保存到我的历史</label>
+      <button id="run" class="primary" disabled>开始分析 →</button>
+    </div>
+    <p id="feedback" role="status"></p>
+  </section>
+  <section class="card results">
+    <div class="row"><h2>模型判断</h2><span class="tag">DistilBERT</span></div>
+    <div id="reading" aria-live="polite"></div>
+    <p class="hint fine">分数表示模型对三个类别的相对倾向。每条最多读取 128 个 token，超出部分截断。</p>
+  </section>
+  </div>
+  <section id="batch" class="card listing" hidden>
+    <div class="row"><h2>逐条结果</h2><button id="download">导出 JSON</button></div>
+    <div id="summary" class="actions"></div><div id="records"></div>
+  </section>
+  <section class="context row">
+    <div><h3>想知道模型在哪些评论上容易出错？</h3><p>查看 Amazon 订阅盒品类的测试结果，比较 DistilBERT 和逻辑回归。</p></div>
+    <a href="/dashboard#compare">查看模型对比 →</a>
+  </section>
+</section>
+<section id="history" hidden>
+  <div class="intro row"><div><h1>分析历史</h1><p>只显示当前账号选择保存的评论，按时间倒序排列。</p></div><button id="reload">刷新</button></div>
+  <div class="card listing"><p id="historyStatus" role="status"></p><div id="past"></div><button id="more" hidden>加载更多</button></div>
+</section>
+<footer>ReviewMind V3 &nbsp; · &nbsp; 本机推理 &nbsp; · &nbsp; 默认不保存评论</footer>
+</main>
+<dialog id="auth">
+  <div class="row"><h2 id="authTitle">登录本地账号</h2><button class="link" id="close" aria-label="关闭">✕</button></div>
+  <form id="credentials">
+    <label>用户名<input id="username" required minlength="2" maxlength="32" autocomplete="username"></label>
+    <label>密码<input id="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="至少 8 个字符"></label>
+    <p id="authInfo" aria-live="polite">仅用于本机历史记录，请使用新密码。</p>
+    <div class="row"><button class="primary" id="submit">登录</button><button class="link" type="button" id="switch">创建账号</button></div>
+  </form>
+  <div id="profile" hidden><p>退出后会清空当前页面输入及结果，已保存的记录仍会保留。</p><button id="logout">退出登录</button></div>
+</dialog>
+<script src="/core.js"></script><script src="/live.js"></script>
+</body></html>

@@ -2,22 +2,37 @@
 import argparse
 import json
 import re
+from functools import lru_cache
+from threading import Lock
 from ml.experiment import OUT, PATTERN
 
 
-def classify(sentences):
-    import torch
+_inference_lock = Lock()
+
+
+@lru_cache(maxsize=1)
+def _load():
     from transformers import DistilBertTokenizerFast, DistilBertForSequenceClassification
 
     path = OUT / "checkpoint"
     tokenizer = DistilBertTokenizerFast.from_pretrained(path, local_files_only=True)
     model = DistilBertForSequenceClassification.from_pretrained(path, local_files_only=True,
                                                                 use_safetensors=True).eval()
-    texts = [" ".join(re.findall(PATTERN, sentence.lower())) for sentence in sentences]
+    return tokenizer, model
+
+
+def clean(sentence):
+    return " ".join(re.findall(PATTERN, sentence.lower()))
+
+
+def classify(sentences):
+    texts = [clean(sentence) for sentence in sentences]
     if not texts or not all(texts):
         raise ValueError("Provide a non-empty review for each argument.")
-    data = tokenizer(texts, truncation=True, max_length=128, padding=True, return_tensors="pt")
-    with torch.inference_mode():
+    import torch
+    with _inference_lock, torch.inference_mode():
+        tokenizer, model = _load()
+        data = tokenizer(texts, truncation=True, max_length=128, padding=True, return_tensors="pt")
         scores = model(**data).logits.softmax(-1)
     return [{"label": model.config.id2label[int(row.argmax())],
              "scores": {model.config.id2label[i]: round(float(value), 5)
