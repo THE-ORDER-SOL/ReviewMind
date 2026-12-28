@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReviewMind · 商品对比</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/live.css">
+<link rel="stylesheet" href="/compare.css">
+</head>
+<body>
+<header><div class="wrap row top">
+  <a class="logo" href="/"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#3855ed"/><path d="M9 22V14M15 26V9M21 22V13M27 18V9" stroke="white" stroke-width="3.6" stroke-linecap="round"/></svg>ReviewMind</a>
+  <nav><a href="/">实时分析</a><a href="/ask">评论问答</a><button class="on" aria-current="page">商品对比</button><a href="/dashboard">数据看板 ↗</a></nav>
+  <span class="status"><i></i>本地统计</span>
+</div></header>
+<main class="wrap">
+  <div class="intro row"><div><h1>商品对比</h1><p id="origin">正在读取评论库…</p></div>
+    <div class="actions"><button id="print" disabled>打印报告</button><button class="primary" id="save" disabled>导出 Markdown</button></div>
+  </div>
+  <section class="card controls">
+    <div class="actions">
+      <button id="toggle" hidden>查看模拟原文</button>
+      <select id="year" aria-label="年份"></select>
+      <label><input type="checkbox" id="verified"> 仅已验证购买</label>
+      <small id="coverage"></small>
+    </div>
+    <div class="pair">
+      <label><b>A</b><select id="first" aria-label="商品 A"></select></label>
+      <button id="swap" aria-label="交换两款商品">⇄</button>
+      <label><b>B</b><select id="second" aria-label="商品 B"></select></label>
+    </div>
+    <p role="status" id="notice"></p>
+  </section>
+  <div id="report" hidden>
+    <div id="metrics" class="duo"></div>
+    <div class="split">
+      <section class="card">
+        <h2>低星评论提到了什么？</h2>
+        <p>每个比例的分母是该商品全部有效评论。选择主题查看建议和证据。</p>
+        <div class="axis"><span>主题</span><span>A / B 提及率</span><span>A − B</span></div>
+        <div id="topics"></div>
+      </section>
+      <section class="card detail" aria-live="polite">
+        <small id="badge"></small><h2 id="focus"></h2><p id="gap"></p>
+        <div id="action"></div>
+        <h3>评论证据</h3><div id="examples"></div>
+      </section>
+    </div>
+    <section class="card" id="history" hidden>
+      <h2>各年低星率</h2>
+      <p id="variation"></p>
+      <div class="yearTable"><table>
+        <thead><tr><th>年份</th><th>A 低星 / 有效评论</th><th>B 低星 / 有效评论</th><th>A − B</th></tr></thead>
+        <tbody id="annual"></tbody>
+      </table></div>
+    </section>
+    <p class="note" id="method"></p>
+  </div>
+  <footer>ReviewMind V5 · 商品按 parent_asin 分组，年份按 UTC 计算。</footer>
+</main>
+<script src="/compare.js"></script>
+</body>
+</html>

@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/core.test.js tests/views.test.js tests/live.test.js tests/ask.test.js
+      - run: node --test tests/core.test.js tests/views.test.js tests/live.test.js tests/ask.test.js tests/compare.test.js
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

@@ -89,6 +89,15 @@ def create_app(database=None, predictor=None):
     def ask_page():
         return send_file(ROOT / "ask.html")
 
+    @app.get("/compare")
+    def compare_page():
+        return send_file(ROOT / "compare.html")
+
+    @app.get("/api/benchmarks")
+    def benchmarks():
+        from ml.benchmarks import catalog
+        return jsonify(catalog())
+
     @app.get("/api/corpus")
     def corpus():
         from ml.retrieval import current
@@ -125,7 +134,8 @@ def create_app(database=None, predictor=None):
 
     @app.get("/<name>")
     def asset(name):
-        if name not in {"style.css", "live.css", "live.js", "app.js", "core.js", "comparison.js", "model.js","ask.js","ask.css"}:
+        if name not in {"style.css", "live.css", "live.js", "app.js", "core.js", "comparison.js",
+                        "model.js", "ask.js", "ask.css", "compare.js", "compare.css"}:
             abort(404)
         return send_file(ROOT / name)
 
