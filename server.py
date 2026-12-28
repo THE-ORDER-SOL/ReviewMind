@@ -93,6 +93,26 @@ def create_app(database=None, predictor=None):
     def compare_page():
         return send_file(ROOT / "compare.html")
 
+    @app.get("/agent")
+    def agent_page():
+        return send_file(ROOT / "agent.html")
+
+    @app.get("/api/agent")
+    def agent_info():
+        from ml.grounded import configured
+        return jsonify(chat=configured(), sample=not (PRIVATE/"Subscription_Boxes.jsonl.gz").is_file())
+
+    @app.post("/api/agent")
+    def agent():
+        from ml.agent import run
+        data = body()
+        if set(data) - {"question", "use_model"}:
+            return jsonify(error="请检查请求参数。"), 400
+        try:
+            return jsonify(run(data.get("question"), data.get("use_model", False)))
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 400
+
     @app.get("/api/benchmarks")
     def benchmarks():
         from ml.benchmarks import catalog
@@ -135,7 +155,8 @@ def create_app(database=None, predictor=None):
     @app.get("/<name>")
     def asset(name):
         if name not in {"style.css", "live.css", "live.js", "app.js", "core.js", "comparison.js",
-                        "model.js", "ask.js", "ask.css", "compare.js", "compare.css"}:
+                        "model.js", "ask.js", "ask.css", "compare.js", "compare.css",
+                        "agent.js", "agent.css"}:
             abort(404)
         return send_file(ROOT / name)
 

@@ -4,6 +4,25 @@ A local-first sentiment analysis app for Amazon Reviews 2023. Fine-tune DistilBE
 
 运营人员可以从低星率出发，按商品、年份、已验证购买进行筛选，查看评论主题和对应原文。模型评估页单独展示留出集上的三分类结果。无需云端接口或 API Key。
 
+## V6 · 中文分析助手
+
+**用一句指令从排行查到原文。** 在 V6 压缩包中打开 `ReviewMind-v6-demo.html`，可以切换四个真实汇总案例和一个模拟原文案例，导出 Markdown 报告。离线案例是预计算的。输入自定义指令需启动本机服务。
+
+### 两分钟演示
+
+双击 `Start-ReviewMind.cmd`，打开 [分析助手](http://127.0.0.1:8765/agent)。首次执行会加载索引和本地编码器。使用真实品类数据时可按下列顺序操作。
+
+1. 输入「2022年只看已验证购买，找出低星率前三的商品」。候选商品至少有 30 条符合筛选条件的有效评论。结果按低星率从高到低排列，三款商品分别为 14/46、15/51 和 20/74。低星条数最多的商品在这里排名第三。
+2. 点击「对比前两款」。助手将两款商品编号、年份和已验证购买条件写进新指令，再比较七个主题的低星提及率。也可点单个商品查看该商品最常被低星评论提及的主题。每次任务独立执行，页面不会保存对话历史。
+3. 点击 R 编号查看对应的评论，再导出 Markdown。报告包含计数、筛选条件、执行记录与引用编号，不含评论正文。换一个问题试试「分析 B07N1572VL 的价格问题」或「对比评论最多的两款商品」。
+
+### 任务范围与模型
+
+- `POST /api/agent` 接受 `{"question":"分析配送差评","use_model":false}`。支持评论概览（全库或单品）、双商品对比和低星率排行。每次可选一个年份、一个主题和已验证购买筛选。没有指定商品时，对比按评论量选择两款。排行只看整体低星率，主题用于进一步分析。询问退款等细分关键词可用 V4 评论问答。
+- `ml/agent.py` 使用受限的只读流程。指令解析默认采用规则。可通过下文 V4 的环境变量配置兼容 Chat Completions 的模型。仅当用户勾选并提交时，V6 会把当前指令（包括其中的商品编号）发给模型。每次提交后勾选自动清除。模型只返回任务和主题两个字段。商品、年份、购买状态、计算和检索均由本地代码控制。返回格式错误、与明确条件冲突或服务失败时尝试本地解析，无法识别时提示改写。模型可能误解表达，请检查执行记录。
+- V5 汇总和 V4 检索分别计算低星数与主题命中数，检索时核对两个计数。低星提及率的分母为有正文的全部评论。每个结果最多展示两条去重原文。建议来自主题模板，结论需要人工复核。默认使用关键词排序，有本地索引及基础权重时启用混合检索。网页仅访问固定评论库。
+- 只体验模拟数据可在 Python 3.11 环境执行 `python -m pip install -r requirements.txt "Flask>=3.1,<4" "SQLAlchemy>=2,<3" requests`，再运行 `python server.py --open`。缺少原始数据时使用 `sample.csv`，模拟商品数量不足以演示排行榜。要重建公开案例，运行 `python -m ml.agent_snapshot`，缺少品类文件时会尝试下载并校验。V6 模型规划接口使用模拟响应测试，未在本仓库中配置密钥。
+
 ## V5 · 商品对比与决策报告
 
 **先看 [真实数据示例报告](example-report.md)**。在默认两款订阅盒中，A 有 431 条低星评论，B 有 356 条。用有效评论总数作分母后，A 的低星率反而更低（24.3% 对 30.3%）。但 2019 至 2021 年的单年结果均为 A 更高。继续检查「规格与数量」，A、B 的低星主题提及率分别为 10.6% 和 6.3%。运营人员可核对相关原文，判断是否需要补充包装规格说明。
@@ -22,7 +41,7 @@ A local-first sentiment analysis app for Amazon Reviews 2023. Fine-tune DistilBE
 
 使用 V3 环境，确保原始品类文件已在 `private/` 中。执行 `python -m ml.benchmarks` 生成本机 `private/ReviewMind-Compare.html`。执行 `python -m ml.benchmarks --public-demo` 生成 `releases/V5/ReviewMind-v5-demo.html`，缺少原始文件时此命令会尝试获取并校验。更新数据后请重启本机服务。
 
-完整测试使用 `python -m unittest discover -s tests -v` 和 `node --test tests/core.test.js tests/views.test.js tests/live.test.js tests/ask.test.js tests/compare.test.js`。缺少本机构建产物时，相关集成测试自动跳过。
+完整测试使用 `python -m unittest discover -s tests -v` 和 `node --test tests/core.test.js tests/views.test.js tests/live.test.js tests/ask.test.js tests/compare.test.js tests/agent.test.js`。缺少本机构建产物时，相关集成测试自动跳过。
 
 ## V4 · 有原文依据的评论问答
 

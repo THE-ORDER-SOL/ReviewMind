@@ -7,8 +7,12 @@ import requests
 
 
 def configured():
-    p = urlsplit(os.getenv("REVIEWMIND_CHAT_URL",""))
-    return bool(os.getenv("REVIEWMIND_MODEL") and p.hostname and not p.username and
+    try:
+        p = urlsplit(os.getenv("REVIEWMIND_CHAT_URL",""))
+        _ = p.port
+    except ValueError:
+        return False
+    return bool(os.getenv("REVIEWMIND_MODEL") and p.hostname and p.username is None and
                 (p.scheme=="https" or (p.scheme=="http" and p.hostname in {"localhost","127.0.0.1","::1"})))
 
 
@@ -24,6 +28,11 @@ def generate(question, result):
         "最多三条。每条必须引用能直接支持该观察的真实ref。不要自行生成编号。"
         "用‘建议’标明建议，不得推断因果、变化趋势或杜撰数量。资料不足时将points设为空数组。"
     )
+    obj = chat_json(instructions, payload)
+    return validate_points(obj, allowed)
+
+
+def chat_json(instructions, payload):
     headers={}
     if os.getenv("REVIEWMIND_API_KEY"):
         headers["Authorization"]="Bearer "+os.environ["REVIEWMIND_API_KEY"]
@@ -35,7 +44,10 @@ def generate(question, result):
     if response.status_code!=200:
         raise ValueError("Chat service unavailable")
     content = response.json()["choices"][0]["message"]["content"].strip()
-    obj = json.loads(re.sub(r"^```(?:json)?\s*|\s*```$","",content))
+    return json.loads(re.sub(r"^```(?:json)?\s*|\s*```$","",content))
+
+
+def validate_points(obj, allowed):
     points = []
     for entry in obj["points"][:3]:
         refs = entry["refs"]

@@ -95,6 +95,7 @@ class ReviewIndex:
         self.years = np.array([d[:4] for d in self.dates])
         self.stars = np.array([int(r["rating"]) for r in rows])
         self.valid = np.array([bool(t.strip()) for t in self.texts])
+        self.verified = np.array([str(r.get("verified_purchase", "")).lower() == "true" for r in rows])
         self.tags = np.array([[bool(rule.search(r["text"] or "")) for rule in RULES] for r in rows])
         self.tf = TfidfVectorizer(stop_words="english", sublinear_tf=True, max_features=36000,
                                   ngram_range=(1,2), dtype=np.float32)
@@ -114,11 +115,17 @@ class ReviewIndex:
                     products=Counter(self.products.tolist()).most_common(),
                     hybrid=self.dense is not None)
 
-    def search(self, question, scope="auto", product="", year=""):
+    def search(self, question, scope="auto", product="", year="", *, verified=False, topic_id=None):
         if scope not in (*SCOPES,"auto"):
             raise ValueError("无效的星级筛选")
         scope,requested,words = parse_query(question,scope)
+        if topic_id is not None:
+            if not 0 <= topic_id < len(TOPICS):
+                raise ValueError("无效的主题")
+            requested, words = [topic_id], []
         mask = self.valid & np.isin(self.stars,SCOPES[scope])
+        if verified:
+            mask &= self.verified
         if product:
             mask &= self.products == product
         if year:
@@ -135,7 +142,7 @@ class ReviewIndex:
             return {**result, "message":"暂时找不到对应主题。可以试试价格、配送、退款、质量，或输入英文关键词。"}
         if requested:
             mask &= self.tags[:,requested].any(axis=1)
-            focus = [pattern for key,pattern in FOCUS if re.search(key,question,re.I)]
+            focus = [] if topic_id is not None else [pattern for key,pattern in FOCUS if re.search(key,question,re.I)]
             if focus:
                 match = re.compile(r"\b(?:"+"|".join(focus)+r")\b",re.I)
                 for idx in np.flatnonzero(mask):

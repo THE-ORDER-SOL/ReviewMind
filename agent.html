@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ReviewMind · 分析助手</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/live.css">
+<link rel="stylesheet" href="/ask.css">
+<link rel="stylesheet" href="/agent.css">
+</head>
+<body>
+<header><div class="wrap row top">
+  <a class="logo" href="/"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#3855ed"/><path d="M9 22V14M15 26V9M21 22V13M27 18V9" stroke="white" stroke-width="3.6" stroke-linecap="round"/></svg>ReviewMind</a>
+  <nav><a href="/">实时分析</a><a href="/ask">评论问答</a><a href="/compare">商品对比</a><button class="on" aria-current="page">分析助手</button><a href="/dashboard">数据看板 ↗</a></nav>
+  <span class="status" id="mode">本地分析</span>
+</div></header>
+<main class="wrap">
+  <div class="intro row"><div><h1>分析助手</h1><p id="subtitle">输入一条中文指令，查找重点商品、核对低星反馈并生成报告。</p></div>
+  <button id="save" disabled>导出 Markdown 报告</button></div>
+  <form id="command" class="card">
+    <div id="prompt" class="querybox">
+      <input id="instruction" maxlength="250" required aria-label="分析指令" value="对比评论最多的两款商品，找出差异最大的主题">
+      <button class="primary" id="run" disabled>开始分析 →</button>
+    </div>
+    <div id="examples" class="actions examples"></div>
+    <label id="consent" hidden><input id="model" type="checkbox">本次将输入的指令发送至配置的模型，辅助选择任务和主题</label>
+    <p id="message" role="status"></p>
+  </form>
+  <section id="result" hidden>
+    <div class="agentGrid">
+      <article class="card">
+        <div class="row"><h2 id="title"></h2><span id="topic" class="tag"></span></div>
+        <p id="context"></p>
+        <h3 id="answer"></h3>
+        <div class="scroll"><table><thead><tr><th>商品</th><th>有效评论</th><th>低星数 / 占比</th><th>主题数 / 占比</th></tr></thead>
+        <tbody id="metrics"></tbody></table></div>
+        <p class="suggestion" id="action"></p>
+        <div id="next" class="actions"></div>
+        <p id="method"></p>
+      </article>
+      <aside class="card"><h2>执行记录</h2><ol id="steps"></ol></aside>
+    </div>
+    <section class="card">
+      <div class="row"><h2>评论证据</h2><small id="source"></small></div>
+      <div id="quotes"></div>
+    </section>
+  </section>
+  <footer>ReviewMind V6 · 统计基于星级和关键词，提及主题不代表投诉原因。</footer>
+</main>
+<script src="/agent.js"></script>
+</body>
+</html>
