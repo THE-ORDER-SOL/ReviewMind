@@ -58,7 +58,8 @@ def check_contract(rows):
 
 
 def main():
-    complete, rev = load_model(download=True)
+    # Only this sample.csv check prints model replies. The web service never logs them.
+    complete, rev = load_model(download=True, trace=lambda value:print("SAMPLE_OUTPUT="+json.dumps(value,ensure_ascii=False)))
     rows = run(complete)
     report = dict(model=MODEL, revision=rev, cases=rows)
     output = ROOT/"private"/"rag-check.json"
