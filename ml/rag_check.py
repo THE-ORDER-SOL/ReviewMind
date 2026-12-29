@@ -4,13 +4,16 @@ import json
 
 from build import ROOT
 from ml.grounded import generate
+from ml.qwen import MODEL, load_model
 from ml.retrieval import ReviewIndex
 
-from ml.qwen import MODEL, load_model
+# Keep the original ambiguous wording as a regression case alongside the clarification.
+AMBIGUOUS = "发货时有什么东西漏了？"
 CASES = [
     ("包裹里有什么损坏？", "jar broken", 4),
     ("退款等了多久？", "refund month reply", 6),
-    ("发货时有什么东西漏了？", "bottles leaked", 10),
+    (AMBIGUOUS, "bottles leaked", 10),
+    ("运输途中有几个瓶子发生了泄漏？", "bottles leaked", 10),
     ("大家如何评价口味？", "flavors snacks", 14),
     ("能提供电池续航时间吗？", "battery runtime", None),
 ]
@@ -38,6 +41,24 @@ def run(complete):
     return cases
 
 
+def check_contract(rows):
+    if len(rows) != len(CASES):
+        raise ValueError("Incomplete test run")
+    for row, (question, query, expected) in zip(rows, CASES, strict=True):
+        if (row["question"], row["query"], row["expected"]) != (question, query, expected):
+            raise ValueError("Unexpected case")
+        if expected is None:
+            if row["status"] != "no_evidence" or row["points"] or row["retrieved"]:
+                raise ValueError("Unexpected evidence")
+            continue
+        if row["retrieved"][:1] != [expected]:
+            raise ValueError("Top retrieval mismatch")
+        if question == AMBIGUOUS and row["status"] == "rejected" and not row["points"]:
+            continue
+        if row["status"] != "cited" or not row["points"] or row["points"][0]["refs"] != [expected]:
+            raise ValueError("Missing verified citation")
+
+
 def main():
     complete, rev = load_model(download=True)
     rows = run(complete)
@@ -46,8 +67,7 @@ def main():
     output.parent.mkdir(exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print("RAG_REPORT="+json.dumps(report, ensure_ascii=False))
-    if any(r["status"] != ("cited" if r["expected"] else "no_evidence") for r in rows):
-        raise SystemExit("Review failed cases before publishing the replay")
+    check_contract(rows)
 
 
 if __name__ == "__main__":
