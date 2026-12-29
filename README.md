@@ -1,6 +1,6 @@
 # ReviewMind · 电商评论分析与决策系统
 
-[**在线体验**](https://the-order-sol.github.io/ReviewMind/) · [**直接看问答回放**](https://the-order-sol.github.io/ReviewMind/#rag) · [**本机运行 Qwen**](docs/deployment.md)
+[**试试连续追问**](https://the-order-sol.github.io/ReviewMind/#chat) · [**在线体验**](https://the-order-sol.github.io/ReviewMind/) · [**直接看问答回放**](https://the-order-sol.github.io/ReviewMind/#rag) · [**本机运行 Qwen**](docs/deployment.md)
 
 A local-first workbench for Amazon review sentiment classification, evidence retrieval and product comparison.
 
@@ -9,6 +9,21 @@ A local-first workbench for Amazon review sentiment classification, evidence ret
 ReviewMind 把这类问题拆成三个可以核对的步骤。先确认比较范围和分母，再找出提及率差异较大的主题，最后回到评论原文核对。
 
 [示例分析报告](example-report.md) · [检索评估](docs/retrieval.md) · [两分钟演示与技术问答](docs/walkthrough.md) · [运行与复现](docs/guide.md) · [容器部署](docs/deployment.md)
+
+## 连续追问
+
+在[公开演示](https://the-order-sol.github.io/ReviewMind/#chat)里输入问题，浏览器会沿用上一轮的主题、年份、星级、商品和购买状态。每轮只更新明确提到的条件。试试下面四步。
+
+| 问题 | 命中数 / 当前范围内的有效评论 | 提及率 |
+| --- | ---: | ---: |
+| 低星里多少条提到退款？ | 85 / 4,067 | 2.09% |
+| 只看 2022 年呢？ | 14 / 544 | 2.57% |
+| 只看已验证购买 | 8 / 414 | 1.93% |
+| 换成配送呢？ | 35 / 414 | 8.45% |
+
+“退款”匹配 refund、refunds、refunded 中的任一词。提及量只统计包含关键词的评论条数，无法据此认定实际退款数量或投诉成立。页面支持 15 个主题、143 个汇总分组。小于 30 条的组不显示数字。运行 `python -m scripts.audit_counts` 可从校验过的品类文件逐一复算 2,145 组分母与命中数。
+
+「连续追问」在浏览器按规则解析输入并查询汇总表。「证据问答」展示 Qwen 的历史输出。要看真实评论原文或使用模型实时生成，请运行[本地工作台](docs/deployment.md)。
 
 ## 快速体验
 

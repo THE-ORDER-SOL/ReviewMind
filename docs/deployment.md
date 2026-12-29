@@ -4,9 +4,13 @@
 
 从仓库根目录执行命令。服务面向本机演示，浏览器请使用 `127.0.0.1` 或 `localhost`。宿主机的 Python 服务和容器默认都占用 8765 端口，请一次只启动一个。
 
+## V10 · 统计追问
+
+[打开连续追问](https://the-order-sol.github.io/ReviewMind/#chat) 后可输入主题或沿用当前主题修改筛选条件。支持 2017–2023 年、低星、三星、高星、已验证购买，以及商品对比页中的 A 和 B。浏览器只在页面内保留最近六轮，清空或刷新后移除，不调用外部生成服务。每轮查询一个主题和一个范围。
+
 ## V9 · 在线演示与本机问答
 
-[打开演示](https://the-order-sol.github.io/ReviewMind/) 后选择「05 证据问答」。GitHub Pages 只发布单个静态页面。切换案例会展示事先保存的输出，不接受自由输入。页面由 `.github/workflows/pages.yml` 在演示更新时测试并部署，不需要 API 密钥。
+[打开演示](https://the-order-sol.github.io/ReviewMind/) 后选择「05 证据问答」。GitHub Pages 只发布单个静态页面。该选项卡只回放事先保存的输出。需要输入统计问题时切换到「06 连续追问」。页面由 `.github/workflows/pages.yml` 在演示更新时测试并部署，不需要 API 密钥。
 
 ### 在 Windows 上用 Qwen 实时回答
 

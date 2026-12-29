@@ -12,6 +12,7 @@ function render(){
   els.payload.textContent=html.match(/id="payload">(.+?)<\/script>/)[1];
   els.retrieval.textContent=html.match(/id="retrieval">(.+?)<\/script>/)[1];
   els.productReport.textContent=html.match(/id="productReport">(.+?)<\/script>/)[1];
+  els.dialogue.textContent=html.match(/id="dialogue">(.+?)<\/script>/)[1];
   els.direct.textContent=html.match(/id="direct">(.+?)<\/script>/)[1];
   els.ragReport.textContent=html.match(/id="ragReport">(.+?)<\/script>/)[1];
   const document={getElementById:id=>els[id],createElement:node};
@@ -119,4 +120,42 @@ test("direct generation failures keep the review visible",()=>{
   }
   ui.ragModes.children[0].click();
   assert.equal(ui.ra.textContent,JSON.parse(ui.ragReport.textContent).cases[3].points[0].text);
+});
+
+test("interactive counts preserve filters and reset history",()=>{
+  const ui=render();
+  ui.tabs.children[5].click();
+  assert.equal(ui.chat.hidden,false);
+  const ask=q=>{ui.chatInput.value=q;ui.chatForm.onsubmit({preventDefault(){}});};
+  assert.match(ui.chatFraction.textContent,/85 条命中 .*4067/);
+  ui.prompts.children[1].click();
+  assert.match(ui.chatFraction.textContent,/14 条命中 .*544/);
+  ask("只看已验证购买");
+  assert.match(ui.chatFraction.textContent,/8 条命中 .*414/);
+  ask("那配送呢？");
+  assert.match(ui.chatFraction.textContent,/35 条命中 .*414/);
+  assert.match(ui.chatFilters.textContent,/配送.*2022.*低星.*已验证/);
+  ask("那电池续航呢？");
+  assert.ok(ui.chatError.textContent);
+  assert.equal(ui.chatStats.textContent,"");
+  ask("2021年");
+  assert.match(ui.chatFraction.textContent,/57 条命中 .*835/);
+  ask("全部年份");ask("全部星级");ask("商品 A");ask("商品 B");
+  assert.equal(ui.threadList.children.length,6);
+  assert.match(ui.chatFilters.textContent,/B07DNLTBG7/);
+  ui.clearTurns.click();
+  assert.equal(ui.threadList.children.length,0);
+  ask("那好评呢？");
+  assert.ok(ui.chatError.textContent);
+  assert.equal(ui.chatStats.textContent,"");
+  ask("2022 年差评里有多少条提到质量？");
+  assert.match(ui.chatFraction.textContent,/103 条命中 .*544/);
+  ask("商品 B");
+  assert.equal(ui.chatStats.textContent,"样本不足");
+});
+test("published resolver and table match the local project",()=>{
+  const lf=text=>text.replace(/\r\n/g,"\n").trim();
+  assert.ok(lf(html).includes(lf(fs.readFileSync(path.join(__dirname,"..","turns.js"),"utf8"))));
+  assert.deepEqual(JSON.parse(render().dialogue.textContent),
+    JSON.parse(fs.readFileSync(path.join(__dirname,"..","docs","dialogue.json"),"utf8")));
 });

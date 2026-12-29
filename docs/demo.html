@@ -22,7 +22,7 @@ h2{font-size:19px;margin-bottom:5px}
 h3{font-size:16px}
 p{margin-top:6px;font-size:14px}
 .intro{margin:32px 0 22px}
-nav{gap:24px;border-bottom:1px solid #d2ddeb;margin:0 0 22px}
+nav{gap:20px;border-bottom:1px solid #d2ddeb;margin:0 0 22px}
 button{font:inherit;background:white;color:var(--ink);border:1px solid #d9e1ee;cursor:pointer;padding:7px 14px;border-radius:9px;font-size:14px;line-height:1.5}
 button:hover{color:var(--blue);border-color:#a5b8f6}
 button:focus-visible{outline:3px solid #8cacf9;outline-offset:2px}
@@ -55,12 +55,28 @@ footer{padding:20px 0 32px}
 @media(max-width:820px){.layout{grid-template-columns:1fr}article,aside{padding:18px}nav{gap:14px}nav button{font-size:14px}.intro{margin:21px 0 10px}}
 @media(max-width:600px){nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}nav button{font-size:13px}}
 @media(max-width:450px){#results .value{font-size:19px}header small{font-size:11px}.brand{font-size:19px}nav{justify-content:space-between;gap:4px}.choices button{padding:6px 10px}td,th{padding:9px 4px}}
+#chat form{display:flex;gap:8px;margin-top:16px}
+#chat input{flex:1;min-width:0;border-radius:9px;background:#f8faff;border:1px solid #b6c6de;font:inherit;padding:10px 12px}
+#chat input:focus{outline:2px solid #8095f0}
+#chat form button{background:#324fd9;color:#fff;border:0;font-weight:600}
+#prompts button{padding:6px 9px;font-size:13px}
+#threadList{max-height:410px;overflow:auto;overflow-wrap:anywhere}
+#threadList section{padding:15px 0;border-top:1px solid var(--line)}
+#threadList section:first-child h3{color:var(--blue)}
+#threadList strong{display:block;font-size:20px;margin:4px 0}
+#chatError{color:#a64221;margin:8px 0}
+#chatStats{color:#8ce3d6;font-size:38px;letter-spacing:-1px;line-height:1.3}
+#chat .choices{gap:6px}
+#chat aside .rail{background:#39506f}
+#chat aside .rail span{background:#8ce3d6}
+@media(max-width:760px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}}
+@media(max-width:405px){nav button{font-size:12px}}
 </style>
 </head>
 <body>
 <header><div>
   <span class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#3455ec"/><path d="M9 22V14M15 26V9M21 22V13M27 18V9" stroke="white" stroke-width="3.6" stroke-linecap="round"/></svg>ReviewMind</span>
-  <small>V9　/　交互演示</small>
+  <small>V10　/　交互演示</small>
 </div></header>
 <main>
 <div class="intro"><h1>从一条评论到商品决策</h1><p>Amazon Reviews 2023 · Subscription Boxes　/　16,205 条有效正文　/　641 款父商品</p></div>
@@ -157,9 +173,35 @@ footer{padding:20px 0 32px}
     <p>程序把第一条命中的原文和编号绑定到回答。逐字核对只能确认出处，中文含义仍需要人工检查。</p>
   </aside>
 </section>
+<section id="chat" class="layout" hidden>
+  <article>
+    <div class="row"><h2>连续追问评论数据</h2><button id="clearTurns" type="button">清空对话</button></div>
+    <p>先问退款、价格、质量或配送，再换年份和星级。输入只在本页处理。</p>
+    <form id="chatForm">
+      <input id="chatInput" aria-label="输入统计问题" maxlength="250" placeholder="例如，只看 2022 年呢？" autocomplete="off" required>
+      <button>查询 →</button>
+    </form>
+    <div class="choices" id="prompts"></div>
+    <p id="chatError" role="status"></p>
+    <div id="threadList" aria-live="polite"></div>
+    <details><summary>可用的 15 个主题</summary><p id="topicHelp"></p></details>
+  </article>
+  <aside aria-live="polite">
+    <small>06　/　真实数据 · 本页计算</small>
+    <h2 id="chatTitle">等待提问</h2>
+    <div id="chatStats"></div><div class="rail"><span id="chatBar"></span></div>
+    <p id="chatFraction"></p><hr>
+    <b>本轮检索条件</b><p id="chatFilters"></p>
+    <p id="chatTerms"></p><hr>
+    <b>怎样解读？</b>
+    <p>提及率是含有任一检索词的正文占当前范围的比例。提到一个词不代表投诉。少于 30 条的分组不展示数字。</p>
+    <p>输入“商品 A”“商品 B”“全部年份”或“全部星级”切换条件。最近 6 轮只保存在本页，刷新后清空。</p>
+  </aside>
+</section>
 <footer>公开演示仅含聚合统计与手写样例。页面无需联网，切换条件时在浏览器内重新计算比例。</footer>
 </main>
 <script type="application/json" id="payload">{"groups":{"all/any":[{"product":"B07N1572VL","n":1771,"stars":6660,"low":431,"counts":[163,37,153,187,55,25,13]},{"product":"B07DNLTBG7","n":1176,"stars":4191,"low":356,"counts":[138,46,110,74,77,13,4]}],"all/verified":[{"product":"B07N1572VL","n":1685,"stars":6365,"low":400,"counts":[148,32,130,177,47,22,13]},{"product":"B07DNLTBG7","n":998,"stars":3714,"low":258,"counts":[100,28,73,51,56,9,3]}],"2021/any":[{"product":"B07N1572VL","n":202,"stars":723,"low":60,"counts":[29,6,22,26,10,4,1]},{"product":"B07DNLTBG7","n":93,"stars":394,"low":11,"counts":[4,3,4,4,2,0,1]}],"2022/any":[{"product":"B07N1572VL","n":67,"stars":293,"low":9,"counts":[6,1,3,3,1,1,0]},{"product":"B07DNLTBG7","n":58,"stars":193,"low":21,"counts":[5,2,7,4,2,0,0]}]},"topics":["价格与价值","包装与配送","续订与售后","规格与数量","产品质量","选品与重复","口味与气味"],"prompts":[{"text":"A great starter box","label":"pos","scores":{"neg":0.00204,"neu":0.00319,"pos":0.99477}},{"text":"Not a great starter box","label":"neg","scores":{"neg":0.52733,"neu":0.43707,"pos":0.0356}},{"text":"It was okay, somewhat disappointing but still useful.","label":"neu","scores":{"neg":0.06483,"neu":0.57247,"pos":0.3627}},{"text":"I love the quality and would order again.","label":"pos","scores":{"neg":0.0025,"neu":0.00647,"pos":0.99103}},{"text":"The box arrived broken and I want a refund.","label":"neg","scores":{"neg":0.89545,"neu":0.08924,"pos":0.01531}}],"test":3143,"models":{"baseline":{"accuracy":0.7881005408845052,"macro":0.6414687663865148,"classes":{"neg":{"precision":0.7114914425427873,"recall":0.7302383939774153,"f1-score":0.7207430340557276,"support":797.0},"neu":{"precision":0.2891891891891892,"recall":0.311046511627907,"f1-score":0.29971988795518206,"support":344.0},"pos":{"precision":0.9150460593654043,"recall":0.8931068931068931,"f1-score":0.903943377148635,"support":2002.0}},"matrix":[[582,134,81,0],[152,107,85,0],[84,129,1788,1]]},"distilbert":{"accuracy":0.8125994272987591,"macro":0.6900406699517067,"classes":{"neg":{"precision":0.769433465085639,"recall":0.7327478042659975,"f1-score":0.7506426735218509,"support":797.0},"neu":{"precision":0.3425531914893617,"recall":0.4680232558139535,"f1-score":0.3955773955773956,"support":344.0},"pos":{"precision":0.945141065830721,"recall":0.9035964035964036,"f1-score":0.9239019407558733,"support":2002.0}},"matrix":[[584,170,43,0],[121,161,62,0],[54,139,1809,0]]}}}</script>
+<script type="application/json" id="dialogue">{"config":{"intents":[["退款","退款|退钱|退费|refund","refund refunds refunded"],["配送","物流|配送|快递|发货|到货|运输|送货|shipping|delivery","shipping delivery delivered shipment arrived"],["延误","迟到|延误|晚到|延迟|delay|late","late delayed delay"],["包装","包装|包裹|packag","package packaging packaged packages"],["破损","破损|损坏|碎了|坏了|broken|damage","broken damaged cracked"],["漏液","漏液|泄漏|漏了|leak","leak leaked leaking leaks"],["缺件","缺件|少件|缺少|漏发|missing","missing incomplete"],["价格","价格|贵|性价比|价值|划算|价钱|price|value|worth","price expensive overpriced value worth cost"],["质量","质量|做工|品质|quality","quality defective cheap"],["客服","客服|售后|customer service","customer service support"],["取消订阅","取消|退订|cancel","cancel canceled cancelled cancellation"],["扣费","扣费|续费|扣款|charged","charged charge renewal"],["小样","小样|尺寸|太小|规格|sample size","small tiny size samples sample"],["选品","选品|重复|品种|种类|variety|repeat","variety selection repeat repeated duplicate"],["口味","口味|味道|好吃|口感|flavor|taste","flavor flavors taste tasty"]],"pair":["B07N1572VL","B07DNLTBG7"],"years":["2023","2022","2021","2020","2019","2018","2017"]},"minimum":30,"groups":{"/low//0":{"n":4067,"hits":[85,315,54,208,115,16,80,1281,694,249,721,119,687,145,97]},"/low//1":{"n":3298,"hits":[53,250,37,164,93,16,69,1027,528,133,557,54,585,116,87]},"/low/B07N1572VL/0":{"n":431,"hits":[7,22,1,11,12,4,25,132,42,30,107,17,155,14,0]},"/low/B07N1572VL/1":{"n":400,"hits":[2,19,0,10,11,4,25,120,36,20,93,9,145,13,0]},"/low/B07DNLTBG7/0":{"n":356,"hits":[2,25,3,10,13,0,13,115,64,14,65,7,44,8,1]},"/low/B07DNLTBG7/1":{"n":258,"hits":[2,16,2,6,7,0,9,83,48,9,43,4,28,6,1]},"/high//0":{"n":10387,"hits":[23,710,49,587,84,9,51,1855,1121,350,292,31,909,759,278]},"/high//1":{"n":9342,"hits":[17,632,39,530,73,9,50,1636,914,257,256,25,810,668,254]},"/high/B07N1572VL/0":{"n":1117,"hits":[2,54,4,22,12,3,12,289,122,35,68,5,294,78,0]},"/high/B07N1572VL/1":{"n":1069,"hits":[1,52,4,22,12,3,12,271,114,32,60,5,277,73,0]},"/high/B07DNLTBG7/0":{"n":693,"hits":[0,16,4,9,7,2,3,114,29,6,9,0,25,9,0]},"/high/B07DNLTBG7/1":{"n":633,"hits":[0,13,1,6,5,2,3,96,23,4,7,0,21,8,0]},"/middle//0":{"n":1751,"hits":[11,139,24,94,39,9,31,509,232,54,245,17,263,113,42]},"/middle//1":{"n":1612,"hits":[7,124,18,87,33,9,26,467,206,42,221,13,245,104,41]},"/middle/B07N1572VL/0":{"n":223,"hits":[2,11,2,9,10,7,8,42,14,4,24,2,58,10,0]},"/middle/B07N1572VL/1":{"n":216,"hits":[1,11,2,9,10,7,8,40,13,4,21,0,55,9,0]},"/middle/B07DNLTBG7/0":{"n":127,"hits":[0,4,3,1,6,0,3,34,15,3,9,3,13,3,0]},"/middle/B07DNLTBG7/1":{"n":107,"hits":[0,3,2,0,5,0,2,30,14,2,8,3,11,3,0]},"/all//0":{"n":16205,"hits":[119,1164,127,889,238,34,162,3645,2047,653,1258,167,1859,1017,417]},"/all//1":{"n":14252,"hits":[77,1006,94,781,199,34,145,3130,1648,432,1034,92,1640,888,382]},"/all/B07N1572VL/0":{"n":1771,"hits":[11,87,7,42,34,14,45,463,178,69,199,24,507,102,0]},"/all/B07N1572VL/1":{"n":1685,"hits":[4,82,6,41,33,14,45,431,163,56,174,14,477,95,0]},"/all/B07DNLTBG7/0":{"n":1176,"hits":[2,45,10,20,26,2,19,263,108,23,83,10,82,20,1]},"/all/B07DNLTBG7/1":{"n":998,"hits":[2,32,5,12,17,2,14,209,85,15,58,7,60,17,1]},"2023/low//0":{"n":124,"hits":[2,8,0,4,3,0,4,26,24,13,24,5,22,6,1]},"2023/low//1":{"n":86,"hits":[1,7,0,2,3,0,3,19,16,7,12,1,19,6,1]},"2023/high//0":{"n":298,"hits":[0,17,2,20,4,1,1,46,28,14,9,0,23,34,6]},"2023/high//1":{"n":268,"hits":[0,14,2,16,3,1,1,41,22,10,8,0,21,28,4]},"2023/middle//0":{"n":42,"hits":[0,3,1,1,0,0,0,12,6,3,3,0,8,1,0]},"2023/middle//1":{"n":34,"hits":[0,3,1,1,0,0,0,10,5,1,3,0,7,1,0]},"2023/all//0":{"n":464,"hits":[2,28,3,25,7,1,5,84,58,30,36,5,53,41,7]},"2023/all//1":{"n":388,"hits":[1,24,3,19,6,1,4,70,43,18,23,1,47,35,5]},"2022/low//0":{"n":544,"hits":[14,49,11,23,16,1,7,165,103,33,88,25,81,16,9]},"2022/low//1":{"n":414,"hits":[8,35,8,18,16,1,6,118,69,14,63,9,65,12,7]},"2022/high//0":{"n":1291,"hits":[4,119,11,83,15,0,6,210,151,42,46,9,100,94,28]},"2022/high//1":{"n":1142,"hits":[2,106,8,75,13,0,6,184,107,29,39,4,81,78,25]},"2022/high/B07N1572VL/0":{"n":56,"hits":[0,3,0,0,0,0,0,16,7,2,5,0,14,5,0]},"2022/high/B07N1572VL/1":{"n":54,"hits":[0,2,0,0,0,0,0,16,6,2,5,0,12,5,0]},"2022/high/B07DNLTBG7/0":{"n":31,"hits":[0,4,2,0,0,0,0,9,3,0,1,0,1,0,0]},"2022/middle//0":{"n":226,"hits":[2,22,8,7,4,1,5,55,33,11,29,0,32,17,2]},"2022/middle//1":{"n":198,"hits":[1,19,7,6,3,1,4,50,25,6,28,0,30,14,2]},"2022/all//0":{"n":2061,"hits":[20,190,30,113,35,2,18,430,287,86,163,34,213,127,39]},"2022/all//1":{"n":1754,"hits":[11,160,23,99,32,2,16,352,201,49,130,13,176,104,34]},"2022/all/B07N1572VL/0":{"n":67,"hits":[2,4,0,1,1,0,1,22,7,3,6,2,16,5,0]},"2022/all/B07N1572VL/1":{"n":63,"hits":[0,3,0,1,1,0,1,20,6,2,6,1,14,5,0]},"2022/all/B07DNLTBG7/0":{"n":58,"hits":[0,5,6,0,1,0,2,12,5,2,6,0,3,0,0]},"2022/all/B07DNLTBG7/1":{"n":46,"hits":[0,3,3,0,1,0,1,10,4,1,5,0,2,0,0]},"2021/low//0":{"n":1034,"hits":[25,74,22,54,27,6,20,314,192,70,182,29,178,36,33]},"2021/low//1":{"n":835,"hits":[15,57,18,40,20,6,16,261,142,39,151,14,145,29,29]},"2021/low/B07N1572VL/0":{"n":60,"hits":[0,4,0,1,2,0,6,23,9,4,12,1,19,2,0]},"2021/low/B07N1572VL/1":{"n":56,"hits":[0,4,0,1,2,0,6,22,7,3,12,1,18,2,0]},"2021/high//0":{"n":2221,"hits":[6,165,17,135,24,3,9,393,282,76,63,7,189,162,69]},"2021/high//1":{"n":1963,"hits":[3,142,12,123,21,3,8,344,229,53,54,6,166,143,65]},"2021/high/B07N1572VL/0":{"n":120,"hits":[0,4,0,1,4,0,0,42,15,4,5,0,27,6,0]},"2021/high/B07N1572VL/1":{"n":114,"hits":[0,4,0,1,4,0,0,40,14,4,5,0,26,5,0]},"2021/high/B07DNLTBG7/0":{"n":73,"hits":[0,5,2,2,0,0,0,11,2,1,1,0,2,1,0]},"2021/high/B07DNLTBG7/1":{"n":65,"hits":[0,4,1,0,0,0,0,10,2,0,1,0,2,0,0]},"2021/middle//0":{"n":417,"hits":[2,34,6,19,11,1,6,118,66,15,72,3,50,29,18]},"2021/middle//1":{"n":379,"hits":[2,29,3,18,10,1,5,107,55,13,61,2,45,25,17]},"2021/all//0":{"n":3672,"hits":[33,273,45,208,62,10,35,825,540,161,317,39,417,227,120]},"2021/all//1":{"n":3177,"hits":[20,228,33,181,51,10,29,712,426,105,266,22,356,197,111]},"2021/all/B07N1572VL/0":{"n":202,"hits":[0,8,0,3,8,0,8,68,25,8,19,1,49,9,0]},"2021/all/B07N1572VL/1":{"n":190,"hits":[0,8,0,3,8,0,8,64,22,7,19,1,46,7,0]},"2021/all/B07DNLTBG7/0":{"n":93,"hits":[0,10,4,2,0,0,0,15,5,3,5,1,5,1,0]},"2021/all/B07DNLTBG7/1":{"n":79,"hits":[0,8,2,0,0,0,0,12,5,0,3,0,2,0,0]},"2020/low//0":{"n":1032,"hits":[25,77,13,62,23,7,13,350,185,68,195,33,184,29,27]},"2020/low//1":{"n":859,"hits":[15,65,5,51,20,7,12,284,147,33,147,17,158,20,25]},"2020/low/B07N1572VL/0":{"n":108,"hits":[2,6,0,3,1,3,2,39,9,8,28,7,44,2,0]},"2020/low/B07N1572VL/1":{"n":97,"hits":[0,5,0,2,1,3,2,35,8,6,21,5,40,1,0]},"2020/high//0":{"n":2746,"hits":[9,161,10,173,16,4,18,497,293,100,71,7,307,190,94]},"2020/high//1":{"n":2444,"hits":[9,138,9,159,15,4,18,427,243,74,62,7,276,171,90]},"2020/high/B07N1572VL/0":{"n":346,"hits":[1,12,2,8,0,3,6,99,32,8,18,1,97,18,0]},"2020/high/B07N1572VL/1":{"n":335,"hits":[1,12,2,8,0,3,6,95,32,6,17,1,92,18,0]},"2020/high/B07DNLTBG7/0":{"n":59,"hits":[0,0,0,1,2,0,0,7,0,0,2,0,2,1,0]},"2020/high/B07DNLTBG7/1":{"n":56,"hits":[0,0,0,1,2,0,0,6,0,0,1,0,2,1,0]},"2020/middle//0":{"n":466,"hits":[4,31,5,29,10,6,8,163,55,11,77,5,78,26,12]},"2020/middle//1":{"n":442,"hits":[2,27,4,26,7,6,7,155,52,9,71,3,73,25,12]},"2020/middle/B07N1572VL/0":{"n":75,"hits":[2,2,0,3,2,6,4,22,5,2,13,1,19,4,0]},"2020/middle/B07N1572VL/1":{"n":73,"hits":[1,2,0,3,2,6,4,22,4,2,11,0,17,4,0]},"2020/all//0":{"n":4244,"hits":[38,269,28,264,49,17,39,1010,533,179,343,45,569,245,133]},"2020/all//1":{"n":3745,"hits":[26,230,18,236,42,17,37,866,442,116,280,27,507,216,127]},"2020/all/B07N1572VL/0":{"n":529,"hits":[5,20,2,14,3,12,12,160,46,18,59,9,160,24,0]},"2020/all/B07N1572VL/1":{"n":505,"hits":[2,19,2,13,3,12,12,152,44,14,49,6,149,23,0]},"2020/all/B07DNLTBG7/0":{"n":75,"hits":[0,0,0,1,2,0,1,11,2,0,4,0,5,2,0]},"2020/all/B07DNLTBG7/1":{"n":68,"hits":[0,0,0,1,2,0,1,9,1,0,2,0,4,2,0]},"2019/low//0":{"n":645,"hits":[12,53,5,39,27,1,11,210,95,36,102,17,104,31,19]},"2019/low//1":{"n":529,"hits":[7,42,4,34,20,1,10,166,75,20,74,6,95,26,17]},"2019/low/B07N1572VL/0":{"n":92,"hits":[2,5,1,4,4,0,6,15,9,7,24,5,31,4,0]},"2019/low/B07N1572VL/1":{"n":87,"hits":[1,5,0,4,4,0,6,12,9,4,21,0,31,4,0]},"2019/low/B07DNLTBG7/0":{"n":63,"hits":[0,5,0,1,5,0,2,20,12,3,14,2,4,1,0]},"2019/low/B07DNLTBG7/1":{"n":40,"hits":[0,2,0,1,2,0,2,11,8,2,8,2,1,1,0]},"2019/high//0":{"n":2113,"hits":[2,140,8,97,17,1,5,400,211,63,61,5,170,167,49]},"2019/high//1":{"n":1913,"hits":[2,128,7,83,14,1,5,355,177,48,58,5,159,145,43]},"2019/high/B07N1572VL/0":{"n":287,"hits":[0,18,2,9,5,0,1,79,37,9,20,3,71,22,0]},"2019/high/B07N1572VL/1":{"n":276,"hits":[0,18,2,9,5,0,1,74,35,9,18,3,69,21,0]},"2019/high/B07DNLTBG7/0":{"n":270,"hits":[0,5,0,4,4,1,1,43,8,3,4,0,11,3,0]},"2019/high/B07DNLTBG7/1":{"n":239,"hits":[0,4,0,3,2,1,1,36,5,2,4,0,7,3,0]},"2019/middle//0":{"n":330,"hits":[3,30,3,24,11,1,7,101,38,8,40,5,54,25,9]},"2019/middle//1":{"n":300,"hits":[2,27,2,23,10,1,6,89,35,7,34,4,49,24,9]},"2019/middle/B07N1572VL/0":{"n":61,"hits":[0,6,2,4,6,1,2,11,6,1,6,1,13,3,0]},"2019/middle/B07N1572VL/1":{"n":58,"hits":[0,6,2,4,6,1,2,10,6,1,5,0,13,3,0]},"2019/middle/B07DNLTBG7/0":{"n":30,"hits":[0,1,0,1,3,0,0,7,1,0,0,1,1,2,0]},"2019/all//0":{"n":3088,"hits":[17,223,16,160,55,3,23,711,344,107,203,27,328,223,77]},"2019/all//1":{"n":2742,"hits":[11,197,13,140,44,3,21,610,287,75,166,15,303,195,69]},"2019/all/B07N1572VL/0":{"n":440,"hits":[2,29,5,17,15,1,9,105,52,17,50,9,115,29,0]},"2019/all/B07N1572VL/1":{"n":421,"hits":[1,29,4,17,15,1,9,96,50,14,44,3,113,28,0]},"2019/all/B07DNLTBG7/0":{"n":363,"hits":[0,11,0,6,12,1,3,70,21,6,18,3,16,6,0]},"2019/all/B07DNLTBG7/1":{"n":299,"hits":[0,7,0,4,6,1,3,52,13,4,12,3,8,6,0]},"2018/low//0":{"n":567,"hits":[6,41,1,19,18,1,23,184,81,25,110,9,105,23,8]},"2018/low//1":{"n":472,"hits":[6,32,1,13,13,1,20,149,68,19,91,6,92,19,8]},"2018/low/B07N1572VL/0":{"n":134,"hits":[1,6,0,2,4,1,10,36,11,7,37,2,45,6,0]},"2018/low/B07N1572VL/1":{"n":130,"hits":[1,5,0,2,3,1,10,36,11,7,34,2,43,6,0]},"2018/low/B07DNLTBG7/0":{"n":248,"hits":[2,16,0,9,7,0,8,88,47,8,42,4,34,6,1]},"2018/low/B07DNLTBG7/1":{"n":188,"hits":[2,11,0,5,4,0,5,67,36,6,29,2,25,4,1]},"2018/high//0":{"n":1168,"hits":[1,65,0,46,7,0,11,184,108,40,31,2,108,80,32]},"2018/high//1":{"n":1084,"hits":[0,61,0,41,6,0,11,163,92,28,25,2,97,71,27]},"2018/high/B07N1572VL/0":{"n":260,"hits":[1,14,0,3,3,0,5,41,22,11,18,1,70,23,0]},"2018/high/B07N1572VL/1":{"n":250,"hits":[0,13,0,3,3,0,5,36,20,10,14,1,65,20,0]},"2018/high/B07DNLTBG7/0":{"n":250,"hits":[0,2,0,2,1,0,2,42,16,2,1,0,8,4,0]},"2018/high/B07DNLTBG7/1":{"n":235,"hits":[0,2,0,2,1,0,2,35,14,2,0,0,8,4,0]},"2018/middle//0":{"n":211,"hits":[0,11,1,9,3,0,3,48,23,6,19,4,35,8,1]},"2018/middle//1":{"n":203,"hits":[0,11,1,9,3,0,2,45,23,6,19,4,35,8,1]},"2018/middle/B07N1572VL/0":{"n":54,"hits":[0,2,0,1,0,0,0,2,0,1,1,0,19,0,0]},"2018/middle/B07N1572VL/1":{"n":54,"hits":[0,2,0,1,0,0,0,2,0,1,1,0,19,0,0]},"2018/middle/B07DNLTBG7/0":{"n":74,"hits":[0,1,0,0,3,0,3,22,12,2,7,2,10,0,0]},"2018/middle/B07DNLTBG7/1":{"n":71,"hits":[0,1,0,0,3,0,2,22,12,2,7,2,10,0,0]},"2018/all//0":{"n":1946,"hits":[7,117,2,74,28,1,37,416,212,71,160,15,248,111,41]},"2018/all//1":{"n":1759,"hits":[6,104,2,63,22,1,33,357,183,53,135,12,224,98,36]},"2018/all/B07N1572VL/0":{"n":448,"hits":[2,22,0,6,7,1,15,79,33,19,56,3,134,29,0]},"2018/all/B07N1572VL/1":{"n":434,"hits":[1,20,0,6,6,1,15,74,31,18,49,3,127,26,0]},"2018/all/B07DNLTBG7/0":{"n":572,"hits":[2,19,0,11,11,0,13,152,75,12,50,6,52,10,1]},"2018/all/B07DNLTBG7/1":{"n":494,"hits":[2,14,0,7,8,0,9,124,62,10,36,4,43,8,1]},"2017/low//0":{"n":121,"hits":[1,13,2,7,1,0,2,32,14,4,20,1,13,4,0]},"2017/low//1":{"n":103,"hits":[1,12,1,6,1,0,2,30,11,1,19,1,11,4,0]},"2017/high//0":{"n":550,"hits":[1,43,1,33,1,0,1,125,48,15,11,1,12,32,0]},"2017/high//1":{"n":528,"hits":[1,43,1,33,1,0,1,122,44,15,10,1,10,32,0]},"2017/high/B07N1572VL/0":{"n":37,"hits":[0,2,0,1,0,0,0,9,6,0,2,0,10,2,0]},"2017/middle//0":{"n":59,"hits":[0,8,0,5,0,0,2,12,11,0,5,0,6,7,0]},"2017/middle//1":{"n":56,"hits":[0,8,0,4,0,0,2,11,11,0,5,0,6,7,0]},"2017/all//0":{"n":730,"hits":[2,64,3,45,2,0,5,169,73,19,36,2,31,43,0]},"2017/all//1":{"n":687,"hits":[2,63,2,43,2,0,5,163,66,16,34,2,27,43,0]},"2017/all/B07N1572VL/0":{"n":66,"hits":[0,3,0,1,0,0,0,24,10,2,7,0,24,4,0]},"2017/all/B07N1572VL/1":{"n":54,"hits":[0,2,0,1,0,0,0,20,6,0,5,0,20,4,0]}}}</script>
 <script type="application/json" id="direct">{"model":"Qwen/Qwen2.5-1.5B-Instruct","revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","cases":[{"question":"包裹里有什么损坏？","query":"jar broken","expected":4,"retrieved":[4],"points":[{"text":"包裹里有破损的罐子。","refs":[4],"quote":"The package arrived damaged and the jar was broken."}],"status":"cited"},{"question":"退款等了多久？","query":"refund month reply","expected":6,"retrieved":[6,10,8,12],"points":[{"text":"退款等待了一个月，客服没有回应。","refs":[6],"quote":"My refund took a month and customer service did not reply."}],"status":"cited"},{"question":"发货时有什么东西漏了？","query":"bottles leaked","expected":10,"retrieved":[10],"points":[],"status":"rejected"},{"question":"运输途中有几个瓶子发生了泄漏？","query":"bottles leaked","expected":10,"retrieved":[10],"points":[],"status":"rejected"},{"question":"大家如何评价口味？","query":"flavors snacks","expected":14,"retrieved":[14],"points":[{"text":"很好吃","refs":[14],"quote":"The new flavors taste great and the snacks are always fresh."}],"status":"cited"},{"question":"能提供电池续航时间吗？","query":"battery runtime","expected":null,"retrieved":[],"points":[],"status":"no_evidence"}]}</script>
 <script type="application/json" id="ragReport">{"model":"Qwen/Qwen2.5-1.5B-Instruct","revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","cases":[{"question":"包裹里有什么损坏？","query":"jar broken","expected":4,"retrieved":[4],"points":[{"text":"因为罐子被摔坏了。","refs":[4],"quote":"The package arrived damaged and the jar was broken."}],"status":"cited"},{"question":"退款等了多久？","query":"refund month reply","expected":6,"retrieved":[6,10,8,12],"points":[{"text":"一个月。","refs":[6],"quote":"My refund took a month and customer service did not reply."}],"status":"cited"},{"question":"发货时有什么东西漏了？","query":"bottles leaked","expected":10,"retrieved":[10],"points":[{"text":"两个瓶子在运输过程中泄漏了。","refs":[10],"quote":"I requested a refund because two bottles leaked during shipping."}],"status":"cited"},{"question":"运输途中有几个瓶子发生了泄漏？","query":"bottles leaked","expected":10,"retrieved":[10],"points":[{"text":"两个","refs":[10],"quote":"I requested a refund because two bottles leaked during shipping."}],"status":"cited"},{"question":"大家如何评价口味？","query":"flavors snacks","expected":14,"retrieved":[14],"points":[{"text":"大家都觉得口味很好。","refs":[14],"quote":"The new flavors taste great and the snacks are always fresh."}],"status":"cited"},{"question":"能提供电池续航时间吗？","query":"battery runtime","expected":null,"retrieved":[],"points":[],"status":"no_evidence"}],"excerpts":{"4":"The package arrived damaged and the jar was broken.","6":"My refund took a month and customer service did not reply.","10":"I requested a refund because two bottles leaked during shipping.","14":"The new flavors taste great and the snacks are always fresh."}}</script>
 <script type="application/json" id="productReport">{"baseline":{"accuracy":0.7749269243260799,"macro":0.6408483783122798,"classes":{"neg":{"precision":0.7450980392156863,"recall":0.7505197505197505,"f1-score":0.7477990678404972,"support":962.0},"neu":{"precision":0.27671232876712326,"recall":0.2936046511627907,"f1-score":0.28490832157968976,"support":344.0},"pos":{"precision":0.8982758620689655,"recall":0.8815566835871405,"f1-score":0.8898377455166525,"support":1773.0}},"matrix":[[722,150,89,1],[155,101,88,0],[92,114,1563,4]]},"distilbert":{"accuracy":0.7979863592075349,"macro":0.6877237572482257,"classes":{"neg":{"precision":0.8120567375886525,"recall":0.7141372141372141,"f1-score":0.7599557522123892,"support":962.0},"neu":{"precision":0.3228346456692913,"recall":0.47674418604651164,"f1-score":0.38497652582159625,"support":344.0},"pos":{"precision":0.9310144927536231,"recall":0.9058093626621545,"f1-score":0.9182389937106918,"support":1773.0}},"matrix":[[687,215,60,0],[121,164,59,0],[38,129,1606,0]]},"train":11047,"val":1587,"test":3079,"history":[{"epoch":1,"train_loss":0.6775276240605816,"val_macro":0.6828196798849054,"val_accuracy":0.8638941398865785,"seconds":31.1},{"epoch":2,"train_loss":0.46506892521694104,"val_macro":0.7145591230216445,"val_accuracy":0.8638941398865785,"seconds":30.5},{"epoch":3,"train_loss":0.36801281348686904,"val_macro":0.6926134526580506,"val_accuracy":0.8594833018273472,"seconds":31.9}],"best_epoch":2,"seed":42,"max_length":128,"batch":24,"bf16":true,"product_counts":[447,64,128]}</script>
@@ -194,8 +236,8 @@ function bar(title,rate,color,caption){
   if(caption)item.append(node("small",caption));
   return item;
 }
-const sections=["compare","classify","evaluate","retrieve","rag"];
-choices("tabs",["01 商品对比","02 情感分析","03 模型评估","04 检索实验","05 证据问答"],i=>{
+const sections=["compare","classify","evaluate","retrieve","rag","chat"];
+choices("tabs",["01 商品对比","02 情感分析","03 模型评估","04 检索实验","05 证据问答","06 连续追问"],i=>{
   sections.forEach((id,j)=>$(id).hidden=i!==j);
 });
 choices("scopes",["全部年份","仅已验证购买","2021 年","2022 年"],i=>{
@@ -284,6 +326,106 @@ function showCase(){
 }
 choices("cases",["包裹损坏","退款时长","漏液原问","漏液追问","口味","无证据"],i=>{sampleCase=i;showCase();});
 choices("ragModes",["示例引导与重试","直接回答"],i=>{withRetry=i===0;showCase();});
+/* begin turns */
+"use strict";
+// Keep only filters. A previous question never becomes part of the next model request.
+const ReviewTurns=(()=>{
+  const bands={low:"低星",middle:"三星",high:"高星",all:"全部星级"};
+  const prompts=["低星里多少条提到退款？","只看 2022 年呢？","只看已验证购买","换成配送呢？"];
+  function resolve(input,config,previous={}){
+    let rest=input.trim().toLowerCase().replace(/\s+/g,"");
+    if(!rest||rest.length>250)throw Error("请输入 1–250 个字符。");
+    if(/为什么|原因|怎么办|预测|趋势|对比|比较|相比|增长|减少|最多|最少|排名|分别|除了|不含|未验证|不包括|至今|去年|今年|上年|前一年|最近|多久|时间多长|几天/.test(rest))
+      throw Error("这里只查询含词的评论数量。请指定一个主题和筛选范围。");
+    let changed=false;
+    function choose(rules,prior,name){
+      let choice;
+      for(const [pattern,value] of rules){
+        if(!pattern.test(rest))continue;
+        if(choice!==undefined)throw Error("一次只能查一个"+name+"。");
+        choice=value;changed=true;
+        rest=rest.replace(pattern,"");
+      }
+      return choice??prior;
+    }
+    const years=Array.from(rest.matchAll(/(?:19|20)\d{2}/g),m=>m[0]);
+    if(years.length>1)throw Error("一次只能查一个年份。");
+    if(years.length&&!config.years.includes(years[0]))throw Error("可查年份为 "+config.years.join("、")+"。");
+    const year=choose([[/全部年份|所有年份|不限年份|历年|全年份/,""],[/(?:19|20)\d{2}年?/,years[0]]],previous.year??"","年份");
+    const scope=choose([[/差评|低星|负面|一二星|1[-~–至]2星/,"low"],[/三星|3星|中评|中性/,"middle"],
+      [/好评|高星|正面|四五星|4[-~–至]5星/,"high"],[/全部星级|不限星级|所有星级|全部评分/,"all"]],previous.scope??"all","星级组");
+    if(/[1245一二四五]星/.test(rest))throw Error("请选择低星（1–2 星）、三星或高星（4–5 星）。");
+    const product=choose([[/(?:商品|产品|换成|只看)[aａ]|a款/,config.pair[0]??null],
+      [/(?:商品|产品|换成|只看)[bｂ]|b款/,config.pair[1]??null],
+      [/全部商品|所有商品|不限商品|全库/,""]],previous.product??"","商品");
+    const verified=choose([[/不限购买状态|不限购买|不限验证|全部购买|取消验证|取消购买筛选/,false],
+      [/已验证购买|已验证|验证购买|已核实/,true]],previous.verified??false,"购买范围");
+    let topics=config.intents.filter(([,pattern])=>new RegExp(pattern.replace(/ /g,""),"i").test(rest));
+    if(topics.some(([t])=>["延误","漏液","破损","缺件"].includes(t)))
+      topics=topics.filter(([t])=>!["配送","包装"].includes(t));
+    if(topics.length>1)throw Error("请分开查："+topics.map(t=>t[0]).join("、"));
+    if(!topics.length){
+      rest=rest.replace(/那|只看|换成|改成|换到|看看|改为|如果|呢|的|有多少条|多少|条|评论|里|中|再|就|吗|[?？。，,！!]/g,"");
+      if(!changed||!previous.topic||rest)throw Error("请明确一个主题，如退款、配送、价格或质量。");
+    }
+    const topic=topics[0]?.[0]??previous.topic;
+    const index=config.intents.findIndex(t=>t[0]===topic);
+    if(index<0)throw Error("请重新选择主题。");
+    const keywords=config.intents[index][2];
+    const summary=[topic,year?year+" 年":"全部年份",bands[scope],product||"全部商品",
+      verified?"已验证购买":"不限购买状态"].join(" · ");
+    return {topic,index,keywords,scope,year,product,verified,summary};
+  }
+  function lookup(state,report){
+    const id=[state.year,state.scope,state.product,Number(state.verified)].join("/");
+    const group=report.groups[id];
+    if(!group)return null;
+    const hits=group.hits[state.index];
+    return {hits,total:group.n,rate:(100*hits/group.n).toFixed(2)+"%"};
+  }
+  return {resolve,lookup,prompts};
+})();
+if(typeof module!=="undefined")module.exports=ReviewTurns;
+/* end turns */
+const table=JSON.parse($("dialogue").textContent);
+$("topicHelp").textContent=table.config.intents.map(t=>t[0]).join("、");
+let prior=null;
+const turns=[];
+function clearDetails(){
+  $("chatTitle").textContent="等待提问";$("chatStats").textContent="";
+  $("chatBar").style.width="0%";$("chatFraction").textContent="";
+  $("chatFilters").textContent="可以从示例开始。";$("chatTerms").textContent="";
+}
+function askCount(question){
+  let state;
+  try{state=ReviewTurns.resolve(question,table.config,prior||{});}
+  catch(e){$("chatError").textContent=e.message;clearDetails();return;}
+  const answer=ReviewTurns.lookup(state,table);
+  prior=state;
+  $("chatError").textContent="";
+  $("chatInput").value="";
+  $("chatTitle").textContent=state.topic+"相关词提及率";
+  $("chatStats").textContent=answer?answer.rate:"样本不足";
+  $("chatBar").style.width=answer?answer.rate:"0%";
+  const count=answer?answer.hits+" 条命中 / "+answer.total+" 条正文":"分组不足 30 条或没有记录，请放宽条件。";
+  $("chatFraction").textContent=count;
+  $("chatFilters").textContent=state.summary;
+  $("chatTerms").textContent="英文检索词 · "+state.keywords;
+  const card=node("section");
+  card.append(node("h3",question),node("strong",count),node("small",state.summary));
+  turns.unshift(card);if(turns.length>6)turns.pop();
+  $("threadList").replaceChildren(...turns);$("threadList").scrollTop=0;
+}
+$("chatForm").onsubmit=e=>{e.preventDefault();askCount($("chatInput").value.trim());};
+$("clearTurns").onclick=()=>{
+  prior=null;turns.length=0;$("threadList").replaceChildren();
+  $("chatInput").value="";$("chatError").textContent="已清空，请先输入主题。";clearDetails();
+};
+$("prompts").replaceChildren(...ReviewTurns.prompts.map(text=>{
+  const button=node("button",text);button.onclick=()=>askCount(text);return button;
+}));
+askCount(ReviewTurns.prompts[0]);
+if(globalThis.location?.hash==="#chat")$("tabs").children[5].click();
 if(globalThis.location?.hash==="#rag")$("tabs").children[4].click();
 </script>
 </body>
