@@ -32,9 +32,10 @@
       refs(item,f.refs);$("findings").append(item);
     }
     if(data.points?.length){
-      $("summary").append(node("h3","","模型摘要 · 需对照原文复核"));
+      $("summary").append(node("h3","","模型摘要 · 引文已逐字匹配，请复核中文含义"));
       for(const p of data.points){
         const text=node("p","",p.text+" ");refs(text,p.refs);$("summary").append(text);
+        if(p.quote)$("summary").append(node("blockquote","excerpt",p.quote));
       }
     }
     for(const e of data.evidence){

@@ -22,6 +22,7 @@
 .quote-card details{margin-top:8px}
 .quote-card summary{color:var(--blue);cursor:pointer;font-size:13px}
 #summary p{font-size:14px;color:var(--ink);margin:14px 0 0}
+.excerpt{margin:7px 0 16px;border-left:3px solid #3455ec;padding:8px 14px;background:#f4f7ff;overflow-wrap:anywhere}
 #caution{padding:12px 14px;background:#f6f8fc;border-radius:9px}
 @media(max-width:960px){.qa{grid-template-columns:1fr}#analysis{position:static}.top{gap:16px}}
 @media(max-width:620px){.querybox{flex-direction:column}.querybox input{width:100%}.status{font-size:11px}#ask select{max-width:100%}#engine{max-width:120px}.examples small{width:100%}}

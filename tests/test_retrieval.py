@@ -74,7 +74,7 @@ class RetrievalTests(unittest.TestCase):
         post.assert_not_called()
         post.return_value.status_code=200
         for ref,expected in [("R3","generated"),("R999","local")]:
-            content=json.dumps({"points":[{"text":"用户反馈退款被拒。","refs":[ref]}]})
+            content=json.dumps({"points":[{"text":"用户反馈退款被拒。","ref":ref,"quote":"denied a refund"}]})
             post.return_value.json.return_value={"choices":[{"message":{"content":content}}]}
             reply=self.ask("退款有哪些问题？",generate=True).json
             self.assertEqual(reply["mode"],expected)
