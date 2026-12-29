@@ -42,8 +42,6 @@ class GroundingTests(unittest.TestCase):
         self.assertEqual([r["status"] for r in data], ["cited"]*5 + ["no_evidence"])
         check_contract(data)
         data[2].update(status="rejected",points=[])
-        check_contract(data)
-        data[3].update(status="rejected",points=[])
         with self.assertRaises(ValueError):
             check_contract(data)
         self.assertNotIn("bottles", sent[1])
@@ -51,6 +49,10 @@ class GroundingTests(unittest.TestCase):
         for answer in ("", "证据不足。", "not supported"):
             with self.assertRaises(ValueError):
                 answer_one(payload, lambda *_:answer)
+        retry = iter(["证据不足", "没有匹配的细节", "没有给出细节。"])
+        point = answer_one(payload, lambda *_:next(retry))["points"][0]
+        self.assertEqual(point["quote"],"no matching details")
+        self.assertEqual(point["text"],"没有给出细节。")
 
     @patch.dict(os.environ, {"REVIEWMIND_LOCAL_QWEN":"1", "REVIEWMIND_CHAT_URL":"https://example.invalid",
                              "REVIEWMIND_MODEL":"should-not-run"})

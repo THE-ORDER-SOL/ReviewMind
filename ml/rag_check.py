@@ -53,8 +53,6 @@ def check_contract(rows):
             continue
         if row["retrieved"][:1] != [expected]:
             raise ValueError("Top retrieval mismatch")
-        if question == AMBIGUOUS and row["status"] == "rejected" and not row["points"]:
-            continue
         if row["status"] != "cited" or not row["points"] or row["points"][0]["refs"] != [expected]:
             raise ValueError("Missing verified citation")
 

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [".github/workflows/rag.yml", "ml/rag_check.py", "requirements-rag.txt"]
+    paths: [".github/workflows/rag.yml", "ml/rag_check.py", "ml/qwen.py", "ml/grounded.py", "requirements-rag.txt"]
 permissions:
   contents: read
 jobs:
