@@ -24,7 +24,10 @@ def check(fetch=call):
         raise RuntimeError("Sample comparison failed")
     if not all(e["product"].startswith("Sample-") for e in result["evidence"]):
         raise RuntimeError("Unexpected evidence source")
-    print("OK: health, offline showcase and sample comparison")
+    search = fetch("/api/ask", {"question":"damaged package", "strategy":"bm25"})
+    if search["method"] != "BM25" or search["evidence"][0]["id"] != 4:
+        raise RuntimeError("BM25 ranking failed")
+    print("OK: health, offline showcase, sample comparison and BM25")
 
 
 if __name__ == "__main__":

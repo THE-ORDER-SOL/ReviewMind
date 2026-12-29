@@ -36,6 +36,17 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual((meta["total"],meta["valid"]),(6,5))
         self.assertNotIn("text",meta)
 
+    def test_bm25_respects_filters_and_deduplicates(self):
+        data = self.ask("refund shipping", strategy="bm25").json
+        self.assertEqual((data["method"], data["matches"], data["total"]), ("BM25", 3, 5))
+        self.assertEqual({item["id"] for item in data["evidence"]}, {1, 3})
+        self.assertEqual(data["findings"][0]["refs"], [x["id"] for x in data["evidence"]])
+        for filters in (dict(product="A"), dict(year="2023"), dict(scope="low")):
+            self.assertFalse(self.ask("price", strategy="bm25", **filters).json["evidence"])
+        self.assertEqual(self.ask("price", strategy="bm25").json["evidence"][0]["id"], 5)
+        self.assertFalse(self.ask("unknownxyz", strategy="bm25").json["evidence"])
+        self.assertEqual(self.ask("price", strategy="other").status_code, 400)
+
     def test_scope_and_deduplication(self):
         data=self.ask("低星评论里的配送问题").json
         self.assertEqual(data["total"],4)

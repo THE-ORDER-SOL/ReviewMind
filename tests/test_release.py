@@ -43,7 +43,8 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(response.status_code,200)
                 return response.json if response.is_json else response.data
         with patch("server.PRIVATE",ROOT/"tests"/"missing"), patch("server.model_available",return_value=False), \
-                patch("ml.agent.catalog",side_effect=sample), patch("ml.agent.current",return_value=index):
+                patch("ml.agent.catalog",side_effect=sample), patch("ml.agent.current",return_value=index), \
+                patch("ml.retrieval.current",return_value=index):
             check(fetch)
 
     def test_public_payload(self):

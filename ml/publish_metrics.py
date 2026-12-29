@@ -19,7 +19,24 @@ def read_experiment():
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def export_product():
+    path = STORE / "v8-product" / "comparison.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("split") != "product":
+        raise ValueError("Expected a product-disjoint experiment")
+    result = summarize_experiment(data)
+    result["product_counts"] = data["product_counts"]
+    (ROOT / "docs" / "product.json").write_text(
+        json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--product", action="store_true")
+    if parser.parse_args().product:
+        export_product()
+        raise SystemExit(0)
     metrics = summarize_experiment(read_experiment())
     (ROOT / "comparison.js").write_text("globalThis.BENCHMARK = " +
         json.dumps(metrics, indent=2, allow_nan=False) + ";\n", encoding="utf-8")

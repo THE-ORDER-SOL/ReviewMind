@@ -19,6 +19,7 @@
 <button id="export" disabled>导出问答记录</button></div>
 <form class="card" id="ask">
   <div class="actions">
+    <select id="strategy" aria-label="检索方式"><option value="topics">主题问答</option><option value="bm25">英文搜索 · BM25</option></select>
     <select id="product" aria-label="按父商品筛选"><option value="">全部商品</option></select>
     <select id="year" aria-label="按年份筛选"><option value="">全部年份</option></select>
     <select id="scope" aria-label="按星级筛选"><option value="auto">自动识别星级</option><option value="low">低星 · 1–2 星</option><option value="middle">中评 · 3 星</option><option value="high">好评 · 4–5 星</option><option value="all">全部星级</option></select>
@@ -36,7 +37,7 @@
   </article>
   <aside class="card"><div class="row"><h2>评论证据</h2><small id="quantity"></small></div><div id="evidence"></div></aside>
 </section>
-<footer>ReviewMind V4 · 星级来自用户评分，主题按关键词归类。引用编号对应数据文件中的原始行号。</footer>
+<footer>ReviewMind V8 · 星级来自用户评分，主题按关键词归类。引用编号对应数据文件中的原始行号。</footer>
 </main>
 <script src="/ask.js"></script>
 </body>

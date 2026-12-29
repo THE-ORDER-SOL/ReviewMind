@@ -32,6 +32,12 @@ def build():
                      lambda _:js(payload),page,flags=re.S)
     if n != 1 or json.loads(js(payload)) != payload:
         raise ValueError("Check demo template and exported values")
+    for tag, filename in (("retrieval", "retrieval.json"), ("productReport", "product.json")):
+        values = json.loads((ROOT / "docs" / filename).read_text(encoding="utf-8"))
+        new, n = re.subn(rf'(?<=<script type="application/json" id="{tag}">).*?(?=</script>)',
+                         lambda _:js(values), new, flags=re.S)
+        if n != 1:
+            raise ValueError(f"Missing {tag} in the template")
     PAGE.write_text(new,encoding="utf-8")
     print(PAGE)
 

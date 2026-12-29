@@ -146,7 +146,7 @@ def create_app(database=None, predictor=None):
         data = body()
         question = data.get("question")
         filters = {k:data.get(k,default) for k,default in
-                   [("product",""),("year",""),("scope","auto")]}
+                   [("product",""),("year",""),("scope","auto"),("strategy","topics")]}
         use_chat = data.get("generate",False)
         if (not isinstance(question,str) or not 1<=len(question.strip())<=250 or
                 not isinstance(use_chat,bool) or
@@ -155,7 +155,7 @@ def create_app(database=None, predictor=None):
         try:
             result = current().search(question.strip(),**filters)
         except ValueError:
-            return jsonify(error="请检查星级筛选或重新生成索引。"),400
+            return jsonify(error="请检查检索方式、星级筛选或重新生成索引。"),400
         if use_chat and result["evidence"]:
             if configured():
                 try:

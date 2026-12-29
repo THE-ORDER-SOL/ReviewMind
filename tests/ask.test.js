@@ -53,3 +53,36 @@ test("local snapshot works with no HTTP or file dependencies",
     }
   }
 });
+
+test("live search switches examples and sends BM25 without automatic generation",async()=>{
+  const {elements:ui,buttons,document}=view(read("ask.html"));
+  ui.ask.elements=Object.values(ui);
+  ui.scope.options=[{}];
+  ui.scope.value="auto";
+  ui.question.value=buttons[0].textContent;
+  ui.ask.requestSubmit=()=>{};
+  let request;
+  const fetch=async(url,options)=>{
+    if(url==="/api/corpus")return {ok:true,json:async()=>({
+      source:"demo",total:2,valid:2,products:[],years:[],chat:true
+    })};
+    request=JSON.parse(options.body);
+    return {ok:true,json:async()=>({total:2,method:"BM25",scope:"all",findings:[],evidence:[]})};
+  };
+  vm.runInNewContext(read("ask.js"),{document,fetch});
+  await new Promise(resolve=>setImmediate(resolve));
+  ui.generate.checked=true;
+  ui.strategy.value="bm25";
+  ui.strategy.onchange();
+  assert.equal(ui.generate.checked,false);
+  assert.equal(ui.question.value,"damaged package");
+  assert.equal(ui.scope.options[0].textContent,"不限星级");
+  await ui.ask.onsubmit({preventDefault(){}});
+  assert.equal(request.strategy,"bm25");
+  assert.equal(request.generate,false);
+  assert.match(ui.range.textContent,/BM25/);
+  ui.strategy.value="topics";
+  ui.strategy.onchange();
+  assert.equal(ui.question.value,"差评主要在抱怨什么？");
+  assert.equal(ui.output.hidden,true);
+});

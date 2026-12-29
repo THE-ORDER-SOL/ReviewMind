@@ -52,10 +52,10 @@
   async function submit(e){
     e.preventDefault();
     const query={question:$("question").value.trim(), scope:$("scope").value,
-      product:$("product").value,year:$("year").value,generate:$("generate").checked};
+      product:$("product").value,year:$("year").value,strategy:$("strategy").value,generate:$("generate").checked};
     if(!query.question)return;
     $("export").disabled=true;$("output").hidden=true;
-    $("notice").textContent="正在查找相关评论，首次运行需要加载模型…";
+    $("notice").textContent="正在查找相关评论…";
     const controls=[...$("ask").elements];controls.forEach(n=>n.disabled=true);
     try{
       const r=await fetch("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(query)});
@@ -63,7 +63,7 @@
       if(!r.ok)throw Error(data.error||"检索失败。");
       render(query,data);last={query,data};$("export").disabled=false;$("notice").textContent="";
     }catch(err){$("notice").textContent="无法完成查询。"+err.message;}
-    finally{controls.forEach(n=>n.disabled=false);}
+    finally{controls.forEach(n=>n.disabled=false);$("generate").checked=false;}
   }
   const offline=globalThis.QA_SNAPSHOT;
   $("ask").onsubmit=submit;
@@ -93,6 +93,19 @@
     const r=await fetch("/api/corpus");
     if(!r.ok)throw Error("corpus");
     const m=await r.json();
+    const questions=Array.from(examples,b=>b.textContent);
+    const keywords=["damaged package","missing items","cancel refund","excellent quality"];
+    $("strategy").onchange=()=>{
+      const keyword=$("strategy").value==="bm25";
+      const previous=Array.from(examples,b=>b.textContent).indexOf($("question").value);
+      examples.forEach((b,i)=>b.textContent=(keyword?keywords:questions)[i]);
+      if(previous!==-1)$("question").value=examples[previous].textContent;
+      $("scope").options[0].textContent=keyword?"不限星级":"自动识别星级";
+      $("question").placeholder=keyword?"输入英文检索词":"输入问题或英文关键词";
+      $("notice").textContent=keyword?"搜索至少包含一个有效英文检索词的评论。":"";
+      $("generate").checked=false;
+      $("output").hidden=true;$("export").disabled=true;
+    };
     $("source").textContent=m.source+" · "+fmt(m.total)+" 条评分 · "+fmt(m.valid)+" 条正文 · "+m.products.length+" 个商品";
     $("engine").textContent=m.hybrid?"本地混合检索":"本地关键词检索";
     for(const [id,n] of m.products)$("product").add(new Option(id+" ("+n+")",id));

@@ -10,10 +10,31 @@ function render(){
     replaceChildren(...xs){this.children=xs;},setAttribute(k,v){this[k]=v;},click(){this.onclick();}});
   for(const [,id] of html.matchAll(/id="([^"]+)"/g))els[id]=node();
   els.payload.textContent=html.match(/id="payload">(.+?)<\/script>/)[1];
+  els.retrieval.textContent=html.match(/id="retrieval">(.+?)<\/script>/)[1];
+  els.productReport.textContent=html.match(/id="productReport">(.+?)<\/script>/)[1];
   const document={getElementById:id=>els[id],createElement:node};
   vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],{document});
   return els;
 }
+test("retrieval demo covers both splits, overlap groups and every cutoff",()=>{
+  const ui=render();
+  ui.tabs.children[3].click();
+  assert.ok(!ui.retrieve.hidden&&ui.evaluate.hidden);
+  const report=JSON.parse(fs.readFileSync(path.join(__dirname,"..","docs","retrieval.json"),"utf8"));
+  assert.deepEqual(JSON.parse(ui.retrieval.textContent),report);
+  for(const [i,s] of [report.test,report.test_slices.shared,report.test_slices.disjoint,report.dev].entries()){
+    ui.samples.children[i].click();
+    for(const [j,k] of [5,1,10].entries()){
+      ui.cuts.children[j].click();
+      const hits=Object.values(s.scores).map(v=>v["hit"+k]).sort((a,b)=>b-a);
+      assert.equal(ui.results.children.length,6);
+      ui.results.children.forEach((row,n)=>{
+        assert.equal(row.children[2].textContent,hits[n]+" 次命中 / "+s.queries+" 次查询");
+      });
+      assert.ok(ui.winner.textContent.includes("找回 "+hits[0]+" 篇"));
+    }
+  }
+});
 test("showcase uses embedded assets and updates each product scope",()=>{
   assert.doesNotMatch(html,/<script src=|<link |fetch\(|https?:/);
   const ui=render();
@@ -43,4 +64,19 @@ test("five authored examples, negation contrast, and both test matrices",()=>{
     const total=ui.matrix.children.flatMap(r=>r.children.slice(1)).reduce((s,c)=>s+Number(c.textContent),0);
     assert.equal(total,3143);
   }
+});
+test("product-disjoint evaluation displays the exported counts and both models",()=>{
+  const ui=render();
+  const report=JSON.parse(fs.readFileSync(path.join(__dirname,"..","docs","product.json"),"utf8"));
+  assert.deepEqual(JSON.parse(ui.productReport.textContent),report);
+  ui.splits.children[1].click();
+  for(const [i,method] of ["baseline","distilbert"].entries()){
+    ui.models.children[i].click();
+    assert.ok(ui.performance.textContent.includes(report[method].macro.toFixed(4)));
+    assert.ok(ui.performance.textContent.includes(String(report.test)));
+    assert.ok(ui.splitNote.textContent.includes(String(report.product_counts[2])));
+    assert.equal(ui.matrix.children[1].children[2].textContent,String(report[method].matrix[1][1]));
+  }
+  ui.splits.children[0].click();
+  assert.ok(ui.performance.textContent.includes("3143"));
 });

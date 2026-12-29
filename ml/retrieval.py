@@ -11,6 +11,7 @@ from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.preprocessing import normalize
 
 from build import ROOT, SOURCE, get_data
+from ml.bm25 import BM25
 from ml.index_reviews import INDEX, BASE, FILES, encode, plain
 
 
@@ -115,7 +116,17 @@ class ReviewIndex:
                     products=Counter(self.products.tolist()).most_common(),
                     hybrid=self.dense is not None)
 
-    def search(self, question, scope="auto", product="", year="", *, verified=False, topic_id=None):
+    @functools.cached_property
+    def bm25(self):
+        return BM25([self.texts[i] for i in np.flatnonzero(self.valid)])
+
+    def search(self, question, scope="auto", product="", year="", *, verified=False, topic_id=None,
+               strategy="topics"):
+        if strategy not in ("topics", "bm25"):
+            raise ValueError("无效的检索方式")
+        keyword = strategy == "bm25"
+        if keyword and scope == "auto":
+            scope = "all"
         if scope not in (*SCOPES,"auto"):
             raise ValueError("无效的星级筛选")
         scope,requested,words = parse_query(question,scope)
@@ -132,15 +143,19 @@ class ReviewIndex:
             mask &= self.years == year
         total = int(mask.sum())
         result = dict(scope=scope, total=total, source=self.source, matches=0,
-                      evidence=[], findings=[], method="关键词", mode="local")
+                      evidence=[], findings=[], method="BM25" if keyword else "关键词", mode="local")
         if total == 0:
             return {**result, "message":"所选范围内没有含正文的评论，请放宽筛选条件。"}
         # Refuse unsupported questions instead of relying solely on nearest neighbors.
-        if not requested and not words and not re.search(
+        if not keyword and not requested and not words and not re.search(
                 r"差评|低星|好评|高星|投诉|不满|抱怨|吐槽|反馈|评价|评论|主要问题|常见问题|优点|缺点|总结|complain|reviews?|feedback|negative|positive",
                 question,re.I):
             return {**result, "message":"暂时找不到对应主题。可以试试价格、配送、退款、质量，或输入英文关键词。"}
-        if requested:
+        if keyword:
+            scores = np.zeros(len(mask), dtype=np.float32)
+            scores[self.valid] = self.bm25.score([question])[0]
+            mask &= scores > 0
+        elif requested:
             mask &= self.tags[:,requested].any(axis=1)
             focus = [] if topic_id is not None else [pattern for key,pattern in FOCUS if re.search(key,question,re.I)]
             if focus:
@@ -158,11 +173,12 @@ class ReviewIndex:
         counts = self.tags[hits].sum(axis=0)
         order = sorted(requested or range(len(TOPICS)),key=lambda i:-int(counts[i]))
         chosen = [i for i in order if counts[i]][:3]
-        if not chosen or (words and not requested):
+        if keyword or not chosen or (words and not requested):
             chosen = [None]
-        corpus = self.sparse[hits]
+        if not keyword:
+            corpus = self.sparse[hits]
         used = set()
-        dense = self.dense is not None
+        dense = self.dense is not None and not keyword
         queries = [" ".join(words+([TOPICS[i][3]] if i is not None else [])) for i in chosen]
         if dense:
             try:
@@ -174,12 +190,16 @@ class ReviewIndex:
         for slot,topic in enumerate(chosen):
             allowed = np.ones(len(hits),bool) if topic is None else self.tags[hits,topic]
             indices = np.flatnonzero(allowed)
-            q = self.tf.transform([queries[slot]])
-            score = (corpus[indices] @ q.T).toarray().ravel()
+            if keyword:
+                score = scores[hits[indices]]
+            else:
+                q = self.tf.transform([queries[slot]])
+                score = (corpus[indices] @ q.T).toarray().ravel()
             if dense:
                 neural = self.dense[hits[indices]] @ query_vectors[slot]
                 score = .55*ranks(score) + .45*ranks(neural)
-            score *= np.array([.55 if len(self.texts[n])<42 else 1 for n in hits[indices]])
+            if not keyword:
+                score *= np.array([.55 if len(self.texts[n])<42 else 1 for n in hits[indices]])
             ordered = hits[indices[np.argsort(-score,kind="stable")]]
             refs = []
             for idx in ordered:
@@ -200,6 +220,8 @@ class ReviewIndex:
             action = TOPICS[topic][4] if topic is not None and scope=="low" else ""
             result["findings"].append(dict(topic=name,count=len(indices),refs=refs,action=action))
         result["message"]="按主题词统计提及量，一条评论可计入多个主题。请对照原文判断具体态度。"
+        if keyword:
+            result["message"]="统计至少命中一个有效检索词的正文，按 BM25 得分展示最多五条去重原文。匹配不代表认同或投诉。"
         return result
 
 
