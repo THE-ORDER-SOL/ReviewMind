@@ -35,10 +35,20 @@ def generate(question, result, *, complete=None):
 
 def chat_json(instructions, payload):
     headers={}
-    if os.getenv("REVIEWMIND_API_KEY"):
+    from ml import deepseek
+    url = os.environ["REVIEWMIND_CHAT_URL"]
+    options = {}
+    if os.getenv("REVIEWMIND_DEEPSEEK_DPAPI") == "1":
+        if url != deepseek.URL:
+            raise ValueError("Invalid DeepSeek destination")
+        headers["Authorization"]="Bearer "+deepseek.key()
+    elif os.getenv("REVIEWMIND_API_KEY"):
         headers["Authorization"]="Bearer "+os.environ["REVIEWMIND_API_KEY"]
-    response = requests.post(os.environ["REVIEWMIND_CHAT_URL"],headers=headers,
+    if url == deepseek.URL:
+        options = dict(thinking={"type":"disabled"},response_format={"type":"json_object"})
+    response = requests.post(url,headers=headers,
         json={"model":os.environ["REVIEWMIND_MODEL"],"temperature":0.1,"max_tokens":600,
+              **options,
               "messages":[{"role":"system","content":instructions},
                           {"role":"user","content":json.dumps(payload,ensure_ascii=False)}]},
         timeout=(5,35),allow_redirects=False)

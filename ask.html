@@ -19,11 +19,17 @@
 <button id="export" disabled>导出问答记录</button></div>
 <form class="card" id="ask">
   <div class="actions">
-    <select id="strategy" aria-label="检索方式"><option value="topics">主题问答</option><option value="bm25">英文搜索 · BM25</option></select>
+    <select id="strategy" aria-label="检索方式"><option value="topics">主题问答</option><option value="follow">连续追问</option><option value="bm25">英文搜索 · BM25</option></select>
     <select id="product" aria-label="按父商品筛选"><option value="">全部商品</option></select>
     <select id="year" aria-label="按年份筛选"><option value="">全部年份</option></select>
     <select id="scope" aria-label="按星级筛选"><option value="auto">自动识别星级</option><option value="low">低星 · 1–2 星</option><option value="middle">中评 · 3 星</option><option value="high">好评 · 4–5 星</option><option value="all">全部星级</option></select>
     <label id="opt" hidden><input type="checkbox" id="generate"> <span id="optLabel">将问题和评论片段发给已配置的模型生成摘要</span></label>
+  </div>
+  <div id="thread" hidden>
+    <div class="row"><label><input type="checkbox" id="verified"> 仅看已验证购买</label>
+    <button id="restart" type="button">清空对话</button></div>
+    <p>输入主题后，可直接追问年份或星级。仅保留最近 6 轮，刷新即清空。生成摘要只发送本轮问题、当前主题和检索证据。</p>
+    <div id="history" aria-live="polite"></div>
   </div>
   <div id="keywordBox" hidden><label for="keywords">英文检索词（可选）</label> <input id="keywords" maxlength="120" placeholder="例如 refund month reply"><small> 填写后，下面可用中文提问。</small></div>
   <div class="querybox"><input required maxlength="250" aria-label="输入问题" id="question" value="差评主要在抱怨什么？" placeholder="输入问题或英文关键词"><button id="submit" class="primary" disabled>查找答案 →</button></div>
@@ -38,8 +44,9 @@
   </article>
   <aside class="card"><div class="row"><h2>评论证据</h2><small id="quantity"></small></div><div id="evidence"></div></aside>
 </section>
-<footer>ReviewMind V8 · 星级来自用户评分，主题按关键词归类。引用编号对应数据文件中的原始行号。</footer>
+<footer>ReviewMind V10 · 星级来自用户评分，主题按关键词归类。引用编号对应数据文件中的原始行号。</footer>
 </main>
+<script src="/turns.js"></script>
 <script src="/ask.js"></script>
 </body>
 </html>

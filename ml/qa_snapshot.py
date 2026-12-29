@@ -26,6 +26,7 @@ def main(public_demo=False):
     for css in ("style.css","live.css","ask.css"):
         page=page.replace(f'<link rel="stylesheet" href="/{css}">',
                           "<style>"+(ROOT/css).read_text(encoding="utf-8")+"</style>")
+    page = page.replace('<script src="/turns.js"></script>', '')
     script = "globalThis.QA_SNAPSHOT="+js(snapshot)+";\n"+(ROOT/"ask.js").read_text(encoding="utf-8")
     page=page.replace('<script src="/ask.js"></script>',"<script>"+script+"</script>")
     target=(ROOT/"releases"/"V4"/"ReviewMind-v4-demo.html" if public_demo else STORE/"ReviewMind-QA.html")

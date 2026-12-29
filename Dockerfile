@@ -23,7 +23,7 @@ RUN pip install --no-cache-dir torch==2.5.1 --index-url https://download.pytorch
 FROM scratch AS source
 COPY server.py build.py *.html *.css *.js sample.csv /
 COPY ml/*.py /ml/
-COPY docs/demo.html /docs/
+COPY docs/demo.html docs/dialogue.json /docs/
 
 FROM cpu-deps AS cpu
 COPY --from=source / /app/

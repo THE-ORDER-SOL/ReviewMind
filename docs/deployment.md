@@ -8,6 +8,22 @@
 
 [打开连续追问](https://the-order-sol.github.io/ReviewMind/#chat) 后可输入主题或沿用当前主题修改筛选条件。支持 2017–2023 年、低星、三星、高星、已验证购买，以及商品对比页中的 A 和 B。浏览器只在页面内保留最近六轮，清空或刷新后移除，不调用外部生成服务。每轮查询一个主题和一个范围。
 
+### Windows 上启用 DeepSeek
+
+在 ReviewMind 根目录运行以下命令。若 Anaconda 已装好项目依赖和 pywin32，可直接双击 `Start-DeepSeek.cmd`。
+
+```powershell
+py -3.11 -m venv .venv-deepseek
+.\.venv-deepseek\Scripts\python.exe -m pip install -r requirements-demo.txt pywin32
+.\Start-DeepSeek.cmd
+```
+
+启动器在终端隐藏输入密钥，用当前 Windows 用户的 DPAPI 加密后写入 Git 忽略的 `private/deepseek.dpapi`。更换密钥时，先关掉服务，再运行 `.\Start-DeepSeek.cmd --setup`。不要复制密文到其他机器。不要把密钥写入代码、网页或 GitHub Actions。
+
+启动时请求官方模型列表，在[问答页](http://127.0.0.1:8766/ask)显示自检状态。模型列表可用不能保证有调用额度。勾选生成后，请求发往 DeepSeek 官方接口，使用 `deepseek-flash`。每次提交需重新勾选。问题和当前主题、最多六段原文、星级和引用编号可能发往该服务并产生费用。前几轮问题不会自动发送。分析助手只发送当前指令。无法联网时仍可本地检索。
+
+在「评论问答」里选择「连续追问」，输入主题后可更新筛选条件并查看对应原文。导出 JSON 包含最近六轮的提问与汇总，以及当前的原文证据，请妥善保管。
+
 ## V9 · 在线演示与本机问答
 
 [打开演示](https://the-order-sol.github.io/ReviewMind/) 后选择「05 证据问答」。GitHub Pages 只发布单个静态页面。该选项卡只回放事先保存的输出。需要输入统计问题时切换到「06 连续追问」。页面由 `.github/workflows/pages.yml` 在演示更新时测试并部署，不需要 API 密钥。

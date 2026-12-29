@@ -115,7 +115,8 @@ def create_app(database=None, predictor=None):
     @app.get("/api/agent")
     def agent_info():
         from ml.grounded import configured
-        return jsonify(chat=configured(), sample=not (PRIVATE/"Subscription_Boxes.jsonl.gz").is_file())
+        return jsonify(chat=configured(), deepseek=os.getenv("REVIEWMIND_DEEPSEEK_DPAPI")=="1",
+                       sample=not (PRIVATE/"Subscription_Boxes.jsonl.gz").is_file())
 
     @app.post("/api/agent")
     def agent():
@@ -138,7 +139,11 @@ def create_app(database=None, predictor=None):
         from ml.retrieval import current
         from ml.grounded import configured
         local = os.getenv("REVIEWMIND_LOCAL_QWEN") == "1"
-        return jsonify(**current().metadata(), chat=local or configured(), local_qwen=local)
+        from ml.dialogue import config
+        index = current()
+        return jsonify(**index.metadata(), dialogue=config(index), chat=local or configured(), local_qwen=local,
+                       deepseek_check=app.config.get("DEEPSEEK_CHECK"),
+                       deepseek=os.getenv("REVIEWMIND_DEEPSEEK_DPAPI")=="1")
 
     @app.post("/api/ask")
     def ask():
@@ -149,15 +154,16 @@ def create_app(database=None, predictor=None):
         filters = {k:data.get(k,default) for k,default in
                    [("product",""),("year",""),("scope","auto"),("strategy","topics")]}
         use_chat = data.get("generate",False)
+        verified = data.get("verified",False)
         keywords = data.get("keywords","")
         if (not isinstance(question,str) or not 1<=len(question.strip())<=250 or
                 not isinstance(keywords,str) or len(keywords)>120 or
                 (keywords.strip() and filters["strategy"]!="bm25") or
-                not isinstance(use_chat,bool) or
+                not isinstance(use_chat,bool) or not isinstance(verified,bool) or
                 any(not isinstance(v,str) or len(v)>40 for v in filters.values())):
             return jsonify(error="请填写 1–250 个字符的问题，并检查筛选条件。"),400
         try:
-            result = current().search(keywords.strip() or question.strip(),**filters)
+            result = current().search(keywords.strip() or question.strip(),verified=verified,**filters)
         except ValueError:
             return jsonify(error="请检查检索方式、星级筛选或重新生成索引。"),400
         if use_chat and result["evidence"]:
@@ -173,6 +179,8 @@ def create_app(database=None, predictor=None):
                 try:
                     result["points"] = generate(question,result)
                     result["mode"] = "generated"
+                    if os.getenv("REVIEWMIND_DEEPSEEK_DPAPI") == "1":
+                        result["generator"] = "DeepSeek"
                 except (OSError,ValueError,KeyError,TypeError,IndexError,AttributeError):
                     result["warning"]="生成服务不可用或引用校验未通过，以下为本地检索结果。"
             else:
@@ -182,7 +190,7 @@ def create_app(database=None, predictor=None):
     @app.get("/<name>")
     def asset(name):
         if name not in {"style.css", "live.css", "live.js", "app.js", "core.js", "comparison.js",
-                        "model.js", "ask.js", "ask.css", "compare.js", "compare.css",
+                        "model.js", "turns.js", "ask.js", "ask.css", "compare.js", "compare.css",
                         "agent.js", "agent.css"}:
             abort(404)
         return send_file(ROOT / name)
@@ -276,10 +284,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--open", action="store_true")
+    parser.add_argument("--deepseek", action="store_true", help="Use saved DeepSeek credentials on Windows")
     args = parser.parse_args()
-    with make_server("127.0.0.1", args.port, create_app(), threaded=True) as server:
+    app = create_app()
+    if args.deepseek:
+        from ml import deepseek
+        deepseek.activate()
+        app.config["DEEPSEEK_CHECK"] = deepseek.probe()
+    with make_server("127.0.0.1", args.port, app, threaded=True) as server:
         address = f"http://127.0.0.1:{server.server_port}/"
         print(f"ReviewMind  {address}   Ctrl+C to stop", flush=True)
         if args.open:
-            webbrowser.open(address)
+            webbrowser.open(address + ("ask" if args.deepseek else ""))
         server.serve_forever()

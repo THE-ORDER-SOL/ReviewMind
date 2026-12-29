@@ -132,6 +132,7 @@
     const info=await r.json();
     $("consent").hidden=!info.chat;$("model").checked=false;
     $("mode").textContent=info.sample?"模拟评论":"本地评论库";
+    if(info.deepseek)$("mode").textContent+=" · 可选 DeepSeek（按量计费）";
     $("run").disabled=false;
     const items=[{label:"两款对比",question:$("instruction").value},
       {label:"配送分析",question:"分析低星评论中的包装与配送问题"},

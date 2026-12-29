@@ -96,3 +96,40 @@ test("live search switches examples and sends BM25 without automatic generation"
   assert.equal(ui.keywordBox.hidden,true);
   assert.equal(ui.keywords.value,"");
 });
+
+test("follow-ups preserve filters without sending prior messages",async()=>{
+  const {elements:ui,document}=view(read("ask.html"));
+  ui.ask.elements=Object.values(ui);
+  ui.scope.options=[{}];
+  ui.ask.requestSubmit=()=>{};
+  ui.year.value=ui.product.value=ui.question.value="";
+  ui.scope.value="auto";
+  const requests=[];
+  const fetch=async(url,options)=>{
+    if(url==="/api/corpus")return {ok:true,json:async()=>({source:"demo",total:2,valid:2,products:[],
+        years:[],chat:true,dialogue:JSON.parse(read("docs/dialogue.json")).config})};
+    requests.push(JSON.parse(options.body));
+    return {ok:true,json:async()=>({total:2,matches:1,scope:"low",findings:[],evidence:[]})};
+  };
+  vm.runInNewContext(read("turns.js")+"\n"+read("ask.js"),{document,fetch});
+  await new Promise(resolve=>setImmediate(resolve));
+  ui.strategy.value="follow";ui.strategy.onchange();
+  async function submit(q){ui.question.value=q;await ui.ask.onsubmit({preventDefault(){}});}
+  await submit("退款差评有多少条？");
+  await submit("2022年呢");
+  await submit("只看已验证购买");
+  assert.equal(requests[2].verified,true);
+  assert.equal(requests[2].year,"2022");
+  assert.equal(requests[2].scope,"low");
+  assert.match(requests[2].keywords,/refund/);
+  assert.ok(!JSON.stringify(requests[2]).includes("退款差评有多少条"));
+  assert.equal(ui.history.children.length,3);
+  ui.generate.checked=true;
+  await submit("电池续航");
+  assert.equal(requests.length,3);
+  assert.equal(ui.generate.checked,false);
+  ui.restart.click();
+  assert.equal(ui.history.children.length,0);
+  await submit("只看好评");
+  assert.equal(requests.length,3);
+});

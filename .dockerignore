@@ -16,3 +16,4 @@ ml/*
 !docs/
 docs/*
 !docs/demo.html
+!docs/dialogue.json

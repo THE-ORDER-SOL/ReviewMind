@@ -20,3 +20,5 @@ private/
 Thumbs.db
 .venv-demo/
 .venv-rag/
+.venv-deepseek/
+*.dpapi
