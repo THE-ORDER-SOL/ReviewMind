@@ -2,6 +2,8 @@
 .querybox input{min-width:0;flex:1;padding:14px 16px;font-size:16px;background:#f8faff;border:1px solid #d2dbf2;border-radius:10px}
 .querybox .primary{padding:12px 22px;font-size:15px;font-weight:600}
 .examples{margin-bottom:0}
+#keywordBox{margin-top:15px;color:var(--muted);font-size:14px}
+#keywords{max-width:100%;border-radius:8px;padding:8px 12px;border:1px solid #d2dbf2;font:inherit}
 .examples button.primary{background:var(--blue);color:white}
 #notice:empty{display:none}
 #notice{margin-top:12px}

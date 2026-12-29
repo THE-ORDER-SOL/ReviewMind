@@ -15,9 +15,9 @@
   function render(query,data){
     $("output").hidden=false;
     $("asked").textContent=query.question;
-    $("method").textContent=data.mode==="generated"?"生成摘要 + 引用":"本地统计与检索";
+    $("method").textContent=data.mode==="generated"?(data.generator||"生成摘要")+" + 引用":"本地统计与检索";
     $("range").textContent=[query.product||"全部商品",query.year||"全部年份",scopes[data.scope],
-      fmt(data.total)+" 条含正文的评论",data.method].join(" · ");
+      fmt(data.total)+" 条含正文的评论",data.method,query.keywords].filter(Boolean).join(" · ");
     $("findings").replaceChildren();$("evidence").replaceChildren();$("summary").replaceChildren();
     $("quantity").textContent=data.evidence.length+" 条示例";
     $("caution").textContent=[data.warning,data.message].filter(Boolean).join(" ");
@@ -54,6 +54,7 @@
     e.preventDefault();
     const query={question:$("question").value.trim(), scope:$("scope").value,
       product:$("product").value,year:$("year").value,strategy:$("strategy").value,generate:$("generate").checked};
+    if(query.strategy==="bm25")query.keywords=$("keywords").value.trim();
     if(!query.question)return;
     $("export").disabled=true;$("output").hidden=true;
     $("notice").textContent="正在查找相关评论…";
@@ -80,6 +81,7 @@
       const data=offline.answers[b.textContent],query={question:b.textContent};
       render(query,data);last={query,data};$("export").disabled=false;
     }else{
+      $("keywords").value="";
       $("question").value=b.textContent;
       if(!$("submit").disabled&&!$("generate").checked)$("ask").requestSubmit();
     }
@@ -94,10 +96,15 @@
     const r=await fetch("/api/corpus");
     if(!r.ok)throw Error("corpus");
     const m=await r.json();
+    if(m.local_qwen)$("optLabel").textContent="使用本机 Qwen 生成摘要并核对引文";
+    $("keywords").value="";
+    $("strategy").value="topics";
     const questions=Array.from(examples,b=>b.textContent);
     const keywords=["damaged package","missing items","cancel refund","excellent quality"];
     $("strategy").onchange=()=>{
       const keyword=$("strategy").value==="bm25";
+      $("keywordBox").hidden=!keyword;
+      $("keywords").value="";
       const previous=Array.from(examples,b=>b.textContent).indexOf($("question").value);
       examples.forEach((b,i)=>b.textContent=(keyword?keywords:questions)[i]);
       if(previous!==-1)$("question").value=examples[previous].textContent;

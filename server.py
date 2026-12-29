@@ -137,7 +137,8 @@ def create_app(database=None, predictor=None):
     def corpus():
         from ml.retrieval import current
         from ml.grounded import configured
-        return jsonify(**current().metadata(), chat=configured())
+        local = os.getenv("REVIEWMIND_LOCAL_QWEN") == "1"
+        return jsonify(**current().metadata(), chat=local or configured(), local_qwen=local)
 
     @app.post("/api/ask")
     def ask():
@@ -148,16 +149,27 @@ def create_app(database=None, predictor=None):
         filters = {k:data.get(k,default) for k,default in
                    [("product",""),("year",""),("scope","auto"),("strategy","topics")]}
         use_chat = data.get("generate",False)
+        keywords = data.get("keywords","")
         if (not isinstance(question,str) or not 1<=len(question.strip())<=250 or
+                not isinstance(keywords,str) or len(keywords)>120 or
+                (keywords.strip() and filters["strategy"]!="bm25") or
                 not isinstance(use_chat,bool) or
                 any(not isinstance(v,str) or len(v)>40 for v in filters.values())):
             return jsonify(error="请填写 1–250 个字符的问题，并检查筛选条件。"),400
         try:
-            result = current().search(question.strip(),**filters)
+            result = current().search(keywords.strip() or question.strip(),**filters)
         except ValueError:
             return jsonify(error="请检查检索方式、星级筛选或重新生成索引。"),400
         if use_chat and result["evidence"]:
-            if configured():
+            if os.getenv("REVIEWMIND_LOCAL_QWEN") == "1":
+                try:
+                    from ml.qwen import local_complete
+                    result["points"] = generate(question, result, complete=local_complete)
+                    result["mode"] = "generated"
+                    result["generator"] = "Qwen2.5 · 本机"
+                except (ImportError,OSError,RuntimeError,ValueError,KeyError,TypeError,IndexError,AttributeError):
+                    result["warning"]="本机模型不可用或引用校验失败，已保留原始证据。"
+            elif configured():
                 try:
                     result["points"] = generate(question,result)
                     result["mode"] = "generated"
