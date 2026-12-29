@@ -64,7 +64,7 @@ test("live search switches examples and sends BM25 without automatic generation"
   let request;
   const fetch=async(url,options)=>{
     if(url==="/api/corpus")return {ok:true,json:async()=>({
-      source:"demo",total:2,valid:2,products:[],years:[],chat:true
+      source:"demo",total:2,valid:2,products:[],years:[],chat:true,local_qwen:true
     })};
     request=JSON.parse(options.body);
     return {ok:true,json:async()=>({total:2,method:"BM25",scope:"all",findings:[],evidence:[]})};
@@ -81,8 +81,18 @@ test("live search switches examples and sends BM25 without automatic generation"
   assert.equal(request.strategy,"bm25");
   assert.equal(request.generate,false);
   assert.match(ui.range.textContent,/BM25/);
+  assert.equal(ui.keywordBox.hidden,false);
+  assert.match(ui.optLabel.textContent,/本机 Qwen/);
+  ui.keywords.value="jar broken";
+  ui.generate.checked=true;
+  await ui.ask.onsubmit({preventDefault(){}});
+  assert.equal(request.generate,true);
+  assert.equal(request.keywords,"jar broken");
+  assert.equal(ui.generate.checked,false);
   ui.strategy.value="topics";
   ui.strategy.onchange();
   assert.equal(ui.question.value,"差评主要在抱怨什么？");
   assert.equal(ui.output.hidden,true);
+  assert.equal(ui.keywordBox.hidden,true);
+  assert.equal(ui.keywords.value,"");
 });

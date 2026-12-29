@@ -12,6 +12,8 @@ function render(){
   els.payload.textContent=html.match(/id="payload">(.+?)<\/script>/)[1];
   els.retrieval.textContent=html.match(/id="retrieval">(.+?)<\/script>/)[1];
   els.productReport.textContent=html.match(/id="productReport">(.+?)<\/script>/)[1];
+  els.direct.textContent=html.match(/id="direct">(.+?)<\/script>/)[1];
+  els.ragReport.textContent=html.match(/id="ragReport">(.+?)<\/script>/)[1];
   const document={getElementById:id=>els[id],createElement:node};
   vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],{document});
   return els;
@@ -79,4 +81,42 @@ test("product-disjoint evaluation displays the exported counts and both models",
   }
   ui.splits.children[0].click();
   assert.ok(ui.performance.textContent.includes("3143"));
+});
+
+test("RAG replay shows saved answers, provenance and the no-hit branch",()=>{
+  const ui=render();
+  ui.tabs.children[4].click();
+  assert.ok(!ui.rag.hidden&&ui.retrieve.hidden);
+  const report=JSON.parse(fs.readFileSync(path.join(__dirname,"..","docs","rag.json"),"utf8"));
+  assert.deepEqual(JSON.parse(ui.ragReport.textContent),report);
+  for(const [i,r] of report.cases.entries()){
+    ui.cases.children[i].click();
+    assert.equal(ui.rq.textContent,r.question);
+    assert.equal(Boolean(ui.reviewNote.textContent),i===0||i===4);
+    if(r.points.length){
+      assert.equal(ui.excerpt.textContent,r.points[0].quote);
+      assert.equal(ui.ra.textContent,r.points[0].text);
+      assert.equal(ui.reference.textContent,"评论 R"+r.expected);
+    }else if(r.status==="rejected"){
+      assert.equal(ui.excerpt.textContent,report.excerpts[r.expected]);
+      assert.match(ui.ra.textContent,/没有获得合格回答/);
+    }else{
+      assert.equal(ui.excerpt.textContent,"");
+      assert.match(ui.context.textContent,/没有调用模型/);
+    }
+  }
+});
+
+test("direct generation failures keep the review visible",()=>{
+  const ui=render();
+  const direct=JSON.parse(fs.readFileSync(path.join(__dirname,"..","docs","rag-direct.json"),"utf8"));
+  assert.deepEqual(JSON.parse(ui.direct.textContent),direct);
+  ui.ragModes.children[1].click();
+  for(const i of [2,3]){
+    ui.cases.children[i].click();
+    assert.match(ui.ra.textContent,/没有获得合格回答/);
+    assert.match(ui.excerpt.textContent,/two bottles/);
+  }
+  ui.ragModes.children[0].click();
+  assert.equal(ui.ra.textContent,JSON.parse(ui.ragReport.textContent).cases[3].points[0].text);
 });

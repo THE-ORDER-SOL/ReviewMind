@@ -4,6 +4,35 @@
 
 从仓库根目录执行命令。服务面向本机演示，浏览器请使用 `127.0.0.1` 或 `localhost`。宿主机的 Python 服务和容器默认都占用 8765 端口，请一次只启动一个。
 
+## V9 · 在线演示与本机问答
+
+[打开演示](https://the-order-sol.github.io/ReviewMind/) 后选择「05 证据问答」。GitHub Pages 只发布单个静态页面。切换案例会展示事先保存的输出，不接受自由输入。页面由 `.github/workflows/pages.yml` 在演示更新时测试并部署，不需要 API 密钥。
+
+### 在 Windows 上用 Qwen 实时回答
+
+建议在新解压的项目里操作，以便先用 14 条手写样例验证。使用独立的 Python 3.11 环境，避免影响原来的 DistilBERT 训练环境。首次执行需要访问 PyPI 和 Hugging Face，下载约 3 GB 模型权重，另需安装 PyTorch。以下命令使用 CPU 版 PyTorch，已有合适的 CUDA 版时可跳过那条安装命令。
+
+```powershell
+py -3.11 -m venv .venv-rag
+$py = ".\.venv-rag\Scripts\python.exe"
+& $py -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+& $py -m pip install -r requirements-rag.txt
+& $py -m ml.rag_check
+```
+
+自检只用 `sample.csv` 作为语料。五个有证据的问题都要引用正确的首条检索结果，无证据的问题必须返回 `no_evidence`。这些条件检查流程与来源，不评价回答语义。自检通过后，在同一目录、同一终端启动服务。
+
+```powershell
+$env:REVIEWMIND_LOCAL_QWEN = "1"
+& $py server.py --open
+```
+
+打开[评论问答](http://127.0.0.1:8765/ask)，选择「英文搜索 · BM25」。在英文检索词中填 `refund month reply`，在下方填「退款等了多久？」，勾选使用本机 Qwen 并提交。用模拟库时，应该能看到含有 `a month` 的 R6 原文。若目录里已有真实品类数据，工作台会自动改用真实语料，引用编号和回答也会变化。
+
+本机 Qwen 模式只影响评论问答，使用当前环境已缓存的固定版本权重。每次只使用排名第一的评论开头最多 220 个字符作证据。提示中包含一个与问题无关的退货示例，用于说明回答格式。首次返回空白、没有中文或表示证据不足时，模型会翻译同一段英文再回答一次。仍无法回答、无缓存或引文不合格时保留原始检索结果，不切换外部 API。关闭服务后通过 `Remove-Item Env:REVIEWMIND_LOCAL_QWEN` 取消该终端的设置。分析助手的模型规划仍需单独配置。
+
+如需更新公开回放，先人工检查 `private/rag-check.json` 中的中文回答，再运行 `python -m ml.export_replay` 导出样例。按[复现指南](guide.md)在原分类环境运行 `python -m ml.showcase` 更新演示。
+
 ## 不安装 Docker 也能体验
 
 双击 `docs/demo.html` 即可离线使用，页面包含已计算的模型输出与商品汇总。若要输入自定义分析指令，用 Python 3.11 创建轻量环境。
@@ -69,7 +98,7 @@ docker compose -f compose.yaml -f compose.cpu.yaml down
 docker compose -f compose.yaml -f compose.chat.yaml up --build --wait
 ```
 
-分析助手仅在勾选时发送本次输入。评论问答在勾选后会发送问题、统计和评论片段。使用前请确认数据可发送给对应服务。
+分析助手仅在勾选时发送本次输入。评论问答在勾选后会发送问题、引用编号、星级和评论片段。使用前请确认数据可发送给对应服务。
 
 ## 进程和存储
 

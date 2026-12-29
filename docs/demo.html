@@ -48,16 +48,19 @@ td,th{padding:10px 6px;border-bottom:1px solid var(--line)}
 td:first-child,th:first-child{text-align:left}
 th{color:var(--muted);font-size:13px}
 .hit{font-weight:650;color:var(--teal);background:#e6f6f2}
+#reviewNote{margin:0 0 18px;padding:11px 13px;background:#fff5df;color:#764409;border-radius:8px}
+#reviewNote:empty{display:none}
 footer{padding:20px 0 32px}
 [hidden]{display:none!important}
 @media(max-width:820px){.layout{grid-template-columns:1fr}article,aside{padding:18px}nav{gap:14px}nav button{font-size:14px}.intro{margin:21px 0 10px}}
-@media(max-width:450px){nav{display:grid;grid-template-columns:1fr 1fr}#results .value{font-size:19px}header small{font-size:11px}.brand{font-size:19px}nav{justify-content:space-between;gap:4px}.choices button{padding:6px 10px}td,th{padding:9px 4px}}
+@media(max-width:600px){nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}nav button{font-size:13px}}
+@media(max-width:450px){#results .value{font-size:19px}header small{font-size:11px}.brand{font-size:19px}nav{justify-content:space-between;gap:4px}.choices button{padding:6px 10px}td,th{padding:9px 4px}}
 </style>
 </head>
 <body>
 <header><div>
   <span class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#3455ec"/><path d="M9 22V14M15 26V9M21 22V13M27 18V9" stroke="white" stroke-width="3.6" stroke-linecap="round"/></svg>ReviewMind</span>
-  <small>V8　/　离线项目演示</small>
+  <small>V9　/　交互演示</small>
 </div></header>
 <main>
 <div class="intro"><h1>从一条评论到商品决策</h1><p>Amazon Reviews 2023 · Subscription Boxes　/　16,205 条有效正文　/　641 款父商品</p></div>
@@ -129,9 +132,36 @@ footer{padding:20px 0 32px}
     <p>“很适合送礼”之类的标题可能对应很多篇评论。即使找到了相关内容，只有找回原文才计分。这里没有人工相关性标注，也没有评估生成答案的质量。</p>
   </aside>
 </section>
+<section id="rag" class="layout" hidden>
+  <article>
+    <h2>模型的回答来自哪一条评论？</h2>
+    <p>从 14 条手写英文评论里检索。选择一个问题，查看 Qwen 生成的中文回答与原文。</p>
+    <div class="choices" id="cases"></div>
+    <div class="choices" id="ragModes"></div>
+    <div aria-live="polite">
+      <small>用户提问</small><h2 id="rq"></h2>
+      <blockquote id="ra"></blockquote>
+      <p id="reviewNote" role="note"></p>
+      <div class="row"><h3 id="reference"></h3><small id="verified"></small></div>
+      <p lang="en" id="excerpt"></p>
+    </div>
+  </article>
+  <aside aria-live="polite">
+    <small>05　/　RAG 实验回放</small>
+    <h2 id="pathway"></h2>
+    <b>1　BM25 检索</b>
+    <p id="keywords"></p><p id="found"></p><hr>
+    <b>2　Qwen2.5-1.5B-Instruct</b>
+    <p id="context"></p><hr>
+    <b>3　核对原文</b>
+    <p>程序把第一条命中的原文和编号绑定到回答。逐字核对只能确认出处，中文含义仍需要人工检查。</p>
+  </aside>
+</section>
 <footer>公开演示仅含聚合统计与手写样例。页面无需联网，切换条件时在浏览器内重新计算比例。</footer>
 </main>
 <script type="application/json" id="payload">{"groups":{"all/any":[{"product":"B07N1572VL","n":1771,"stars":6660,"low":431,"counts":[163,37,153,187,55,25,13]},{"product":"B07DNLTBG7","n":1176,"stars":4191,"low":356,"counts":[138,46,110,74,77,13,4]}],"all/verified":[{"product":"B07N1572VL","n":1685,"stars":6365,"low":400,"counts":[148,32,130,177,47,22,13]},{"product":"B07DNLTBG7","n":998,"stars":3714,"low":258,"counts":[100,28,73,51,56,9,3]}],"2021/any":[{"product":"B07N1572VL","n":202,"stars":723,"low":60,"counts":[29,6,22,26,10,4,1]},{"product":"B07DNLTBG7","n":93,"stars":394,"low":11,"counts":[4,3,4,4,2,0,1]}],"2022/any":[{"product":"B07N1572VL","n":67,"stars":293,"low":9,"counts":[6,1,3,3,1,1,0]},{"product":"B07DNLTBG7","n":58,"stars":193,"low":21,"counts":[5,2,7,4,2,0,0]}]},"topics":["价格与价值","包装与配送","续订与售后","规格与数量","产品质量","选品与重复","口味与气味"],"prompts":[{"text":"A great starter box","label":"pos","scores":{"neg":0.00204,"neu":0.00319,"pos":0.99477}},{"text":"Not a great starter box","label":"neg","scores":{"neg":0.52733,"neu":0.43707,"pos":0.0356}},{"text":"It was okay, somewhat disappointing but still useful.","label":"neu","scores":{"neg":0.06483,"neu":0.57247,"pos":0.3627}},{"text":"I love the quality and would order again.","label":"pos","scores":{"neg":0.0025,"neu":0.00647,"pos":0.99103}},{"text":"The box arrived broken and I want a refund.","label":"neg","scores":{"neg":0.89545,"neu":0.08924,"pos":0.01531}}],"test":3143,"models":{"baseline":{"accuracy":0.7881005408845052,"macro":0.6414687663865148,"classes":{"neg":{"precision":0.7114914425427873,"recall":0.7302383939774153,"f1-score":0.7207430340557276,"support":797.0},"neu":{"precision":0.2891891891891892,"recall":0.311046511627907,"f1-score":0.29971988795518206,"support":344.0},"pos":{"precision":0.9150460593654043,"recall":0.8931068931068931,"f1-score":0.903943377148635,"support":2002.0}},"matrix":[[582,134,81,0],[152,107,85,0],[84,129,1788,1]]},"distilbert":{"accuracy":0.8125994272987591,"macro":0.6900406699517067,"classes":{"neg":{"precision":0.769433465085639,"recall":0.7327478042659975,"f1-score":0.7506426735218509,"support":797.0},"neu":{"precision":0.3425531914893617,"recall":0.4680232558139535,"f1-score":0.3955773955773956,"support":344.0},"pos":{"precision":0.945141065830721,"recall":0.9035964035964036,"f1-score":0.9239019407558733,"support":2002.0}},"matrix":[[584,170,43,0],[121,161,62,0],[54,139,1809,0]]}}}</script>
+<script type="application/json" id="direct">{"model":"Qwen/Qwen2.5-1.5B-Instruct","revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","cases":[{"question":"包裹里有什么损坏？","query":"jar broken","expected":4,"retrieved":[4],"points":[{"text":"包裹里有破损的罐子。","refs":[4],"quote":"The package arrived damaged and the jar was broken."}],"status":"cited"},{"question":"退款等了多久？","query":"refund month reply","expected":6,"retrieved":[6,10,8,12],"points":[{"text":"退款等待了一个月，客服没有回应。","refs":[6],"quote":"My refund took a month and customer service did not reply."}],"status":"cited"},{"question":"发货时有什么东西漏了？","query":"bottles leaked","expected":10,"retrieved":[10],"points":[],"status":"rejected"},{"question":"运输途中有几个瓶子发生了泄漏？","query":"bottles leaked","expected":10,"retrieved":[10],"points":[],"status":"rejected"},{"question":"大家如何评价口味？","query":"flavors snacks","expected":14,"retrieved":[14],"points":[{"text":"很好吃","refs":[14],"quote":"The new flavors taste great and the snacks are always fresh."}],"status":"cited"},{"question":"能提供电池续航时间吗？","query":"battery runtime","expected":null,"retrieved":[],"points":[],"status":"no_evidence"}]}</script>
+<script type="application/json" id="ragReport">{"model":"Qwen/Qwen2.5-1.5B-Instruct","revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","cases":[{"question":"包裹里有什么损坏？","query":"jar broken","expected":4,"retrieved":[4],"points":[{"text":"因为罐子被摔坏了。","refs":[4],"quote":"The package arrived damaged and the jar was broken."}],"status":"cited"},{"question":"退款等了多久？","query":"refund month reply","expected":6,"retrieved":[6,10,8,12],"points":[{"text":"一个月。","refs":[6],"quote":"My refund took a month and customer service did not reply."}],"status":"cited"},{"question":"发货时有什么东西漏了？","query":"bottles leaked","expected":10,"retrieved":[10],"points":[{"text":"两个瓶子在运输过程中泄漏了。","refs":[10],"quote":"I requested a refund because two bottles leaked during shipping."}],"status":"cited"},{"question":"运输途中有几个瓶子发生了泄漏？","query":"bottles leaked","expected":10,"retrieved":[10],"points":[{"text":"两个","refs":[10],"quote":"I requested a refund because two bottles leaked during shipping."}],"status":"cited"},{"question":"大家如何评价口味？","query":"flavors snacks","expected":14,"retrieved":[14],"points":[{"text":"大家都觉得口味很好。","refs":[14],"quote":"The new flavors taste great and the snacks are always fresh."}],"status":"cited"},{"question":"能提供电池续航时间吗？","query":"battery runtime","expected":null,"retrieved":[],"points":[],"status":"no_evidence"}],"excerpts":{"4":"The package arrived damaged and the jar was broken.","6":"My refund took a month and customer service did not reply.","10":"I requested a refund because two bottles leaked during shipping.","14":"The new flavors taste great and the snacks are always fresh."}}</script>
 <script type="application/json" id="productReport">{"baseline":{"accuracy":0.7749269243260799,"macro":0.6408483783122798,"classes":{"neg":{"precision":0.7450980392156863,"recall":0.7505197505197505,"f1-score":0.7477990678404972,"support":962.0},"neu":{"precision":0.27671232876712326,"recall":0.2936046511627907,"f1-score":0.28490832157968976,"support":344.0},"pos":{"precision":0.8982758620689655,"recall":0.8815566835871405,"f1-score":0.8898377455166525,"support":1773.0}},"matrix":[[722,150,89,1],[155,101,88,0],[92,114,1563,4]]},"distilbert":{"accuracy":0.7979863592075349,"macro":0.6877237572482257,"classes":{"neg":{"precision":0.8120567375886525,"recall":0.7141372141372141,"f1-score":0.7599557522123892,"support":962.0},"neu":{"precision":0.3228346456692913,"recall":0.47674418604651164,"f1-score":0.38497652582159625,"support":344.0},"pos":{"precision":0.9310144927536231,"recall":0.9058093626621545,"f1-score":0.9182389937106918,"support":1773.0}},"matrix":[[687,215,60,0],[121,164,59,0],[38,129,1606,0]]},"train":11047,"val":1587,"test":3079,"history":[{"epoch":1,"train_loss":0.6775276240605816,"val_macro":0.6828196798849054,"val_accuracy":0.8638941398865785,"seconds":31.1},{"epoch":2,"train_loss":0.46506892521694104,"val_macro":0.7145591230216445,"val_accuracy":0.8638941398865785,"seconds":30.5},{"epoch":3,"train_loss":0.36801281348686904,"val_macro":0.6926134526580506,"val_accuracy":0.8594833018273472,"seconds":31.9}],"best_epoch":2,"seed":42,"max_length":128,"batch":24,"bf16":true,"product_counts":[447,64,128]}</script>
 <script type="application/json" id="retrieval">{"documents":16205,"device":"cuda","seed":42,"selected":"bm25","dev":{"queries":1244,"products":146,"scores":{"tfidf":{"hit1":67,"hit5":160,"hit10":217,"mrr10":0.086401},"dense":{"hit1":8,"hit5":14,"hit10":14,"mrr10":0.007958},"rrf":{"hit1":35,"hit5":126,"hit10":196,"mrr10":0.060087},"linear":{"hit1":39,"hit5":85,"hit10":106,"mrr10":0.046817},"bm25":{"hit1":139,"hit5":241,"hit10":295,"mrr10":0.148301},"bm25_dense":{"hit1":102,"hit5":186,"hit10":237,"mrr10":0.112596}}},"test":{"queries":5215,"products":343,"scores":{"tfidf":{"hit1":220,"hit5":519,"hit10":720,"mrr10":0.067189},"dense":{"hit1":31,"hit5":61,"hit10":69,"mrr10":0.008418},"rrf":{"hit1":102,"hit5":433,"hit10":638,"mrr10":0.045551},"linear":{"hit1":139,"hit5":276,"hit10":355,"mrr10":0.038038},"bm25":{"hit1":471,"hit5":864,"hit10":1046,"mrr10":0.122705},"bm25_dense":{"hit1":340,"hit5":624,"hit10":774,"mrr10":0.088896}}},"test_slices":{"shared":{"queries":3714,"products":302,"scores":{"tfidf":{"hit1":220,"hit5":519,"hit10":720,"mrr10":0.094344},"dense":{"hit1":30,"hit5":59,"hit10":65,"mrr10":0.011344},"rrf":{"hit1":102,"hit5":433,"hit10":638,"mrr10":0.063961},"linear":{"hit1":139,"hit5":276,"hit10":355,"mrr10":0.053411},"bm25":{"hit1":464,"hit5":854,"hit10":1035,"mrr10":0.169962},"bm25_dense":{"hit1":334,"hit5":615,"hit10":764,"mrr10":0.122803}}},"disjoint":{"queries":1501,"products":230,"scores":{"tfidf":{"hit1":0,"hit5":0,"hit10":0,"mrr10":0.0},"dense":{"hit1":1,"hit5":2,"hit10":4,"mrr10":0.001177},"rrf":{"hit1":0,"hit5":0,"hit10":0,"mrr10":0.0},"linear":{"hit1":0,"hit5":0,"hit10":0,"mrr10":0.0},"bm25":{"hit1":7,"hit5":10,"hit10":11,"mrr10":0.005774},"bm25_dense":{"hit1":6,"hit5":9,"hit10":10,"mrr10":0.004997}}}},"paired_hit5":{"tfidf":{"wins":394,"losses":49,"delta":0.066155,"ci95":[0.058347,0.076486]},"rrf":{"wins":478,"losses":47,"delta":0.082646,"ci95":[0.074568,0.093217]}}}</script>
 <script>
@@ -164,8 +194,8 @@ function bar(title,rate,color,caption){
   if(caption)item.append(node("small",caption));
   return item;
 }
-const sections=["compare","classify","evaluate","retrieve"];
-choices("tabs",["01 商品对比","02 情感分析","03 模型评估","04 检索实验"],i=>{
+const sections=["compare","classify","evaluate","retrieve","rag"];
+choices("tabs",["01 商品对比","02 情感分析","03 模型评估","04 检索实验","05 证据问答"],i=>{
   sections.forEach((id,j)=>$(id).hidden=i!==j);
 });
 choices("scopes",["全部年份","仅已验证购买","2021 年","2022 年"],i=>{
@@ -233,6 +263,28 @@ choices("samples",["全部测试查询","有共同词","无共同词","开发集
   ranking();
 });
 choices("cuts",["前 5 条","首条","前 10 条"],i=>{cut=[5,1,10][i];ranking();});
+const replay=JSON.parse($("ragReport").textContent);
+const direct=JSON.parse($("direct").textContent);
+let sampleCase=0,withRetry=true;
+function showCase(){
+  const row=(withRetry?replay:direct).cases[sampleCase], p=row.points[0], hits=row.retrieved;
+  $("rq").textContent=row.question;
+  $("ra").textContent=p?p.text:(hits.length?"找到评论，但没有获得合格回答。请查看原文或换个问法。":"没有找到相关评论，无法回答。");
+  const notes={0:"原文只说罐子破了，无法判断是不是摔坏的。",4:"只有一位用户说口味好，不能据此推断所有人的看法。"};
+  $("reviewNote").textContent=withRetry&&notes[sampleCase]?"人工复核 · "+notes[sampleCase]:"";
+  $("reference").textContent=p?"评论 R"+p.refs[0]:hits.length?"已检索到 R"+hits[0]:"没有可展示的引文";
+  $("verified").textContent=p?"原文已匹配":hits.length?"仅展示原文":"";
+  $("excerpt").textContent=p?p.quote:row.status==="rejected"?replay.excerpts[hits[0]]:"";
+  $("pathway").textContent=hits.length?"从 "+hits.length+" 条候选中取首条":"没有匹配，停止生成";
+  $("keywords").textContent="预设英文检索词 · "+row.query;
+  $("found").textContent=hits.length?"按相关性排序 · "+hits.map(id=>"R"+id).join("、"):"未检索到证据。";
+  $("context").textContent=hits.length?
+    (withRetry?"提示中给出一个无关示例。此轮五次生成都直接返回中文，未触发翻译重试。":"模型直接阅读英文，若无法回答就保留原文。")+
+    "页面回放实际运行记录，不调用模型。":"程序直接返回提示，没有调用模型。";
+}
+choices("cases",["包裹损坏","退款时长","漏液原问","漏液追问","口味","无证据"],i=>{sampleCase=i;showCase();});
+choices("ragModes",["示例引导与重试","直接回答"],i=>{withRetry=i===0;showCase();});
+if(globalThis.location?.hash==="#rag")$("tabs").children[4].click();
 </script>
 </body>
 </html>

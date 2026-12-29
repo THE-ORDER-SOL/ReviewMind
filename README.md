@@ -1,5 +1,7 @@
 # ReviewMind · 电商评论分析与决策系统
 
+[**在线体验**](https://the-order-sol.github.io/ReviewMind/) · [**直接看问答回放**](https://the-order-sol.github.io/ReviewMind/#rag) · [**本机运行 Qwen**](docs/deployment.md)
+
 A local-first workbench for Amazon review sentiment classification, evidence retrieval and product comparison.
 
 **差评更多的商品，低星率一定更高吗？** 在 Amazon Reviews 2023 订阅盒品类中，评论量最多的两款商品分别有 431 条和 356 条低星评论。按各自的有效评论总量计算，第一款的低星率反而低了 5.94 个百分点。把范围缩小到 2021 年，排序再次反转。
@@ -12,7 +14,7 @@ ReviewMind 把这类问题拆成三个可以核对的步骤。先确认比较范
 
 | 场景 | 操作 | 能看到什么 |
 | --- | --- | --- |
-| 离线看项目 | 下载源码并解压，双击 [docs/demo.html](docs/demo.html) | 商品对比、五条手写示例的真实模型输出、两种划分下的混淆矩阵和六种检索方法的对比 |
+| 离线看项目 | 下载源码并解压，双击 [docs/demo.html](docs/demo.html) | 商品对比、情感预测、两种划分下的混淆矩阵、六种检索方法和问答回放 |
 | 自定义指令 | 使用下方轻量环境或 Docker Compose | 基于模拟评论的中文分析、关键词检索和报告导出 |
 | 真实数据与推理 | 按[运行指南](docs/guide.md)准备原始数据、模型和索引 | 单品分析、混合检索、批量预测、账号历史 |
 
@@ -32,6 +34,18 @@ docker compose up --build --wait
 ```
 
 打开 [分析助手](http://127.0.0.1:8765/agent)，输入「对比两款商品的配送问题」。在结果页点击引用编号查看原文。轻量版包含 14 条模拟评论，不含真实原文、微调权重或向量库。使用 CPU 推理或配置模型服务请参阅[部署说明](docs/deployment.md)。
+
+## 从检索到回答
+
+在「评论问答」里选择英文搜索，用 `refund month reply` 检索，再用中文问「退款等了多久？」。在 14 条手写样例中，BM25 找出 4 条候选。排第一的 R6 明确提到了一个月。本机 Qwen 只读取第一条的开头片段，程序将回答与输入片段绑定。没有命中时，系统直接返回提示。
+
+同一条证据可以用不同问法测试。在演示中切换「漏液原问」和「漏液追问」，检查返回的 R10 以及模型是否给出了回答。问题和英文检索词事先配对，不包含自动翻译。静态网页回放已保存的结果，启动本机服务后才能提交新问题。
+
+在[直接回答测试](https://github.com/THE-ORDER-SOL/ReviewMind/actions/runs/52479066747)中，五个有证据的问题有三个返回了带引用的回答。加入一个无关的中英文问答示例后，[复测](https://github.com/THE-ORDER-SOL/ReviewMind/actions/runs/52479809195)中五题都给出了正确来源，未触发翻译重试。无证据的第六题没有调用模型。
+
+**来源正确仍可能解读错误。** 复核时发现，R4 只提到罐子破了，模型增加了“摔坏”这一原因。R14 只有一条评论，模型却说“大家都觉得”。演示保留原始输出并标注这两处问题。这六个手写案例用于开发和流程验收，不能据此估算真实评论问答准确率。
+
+[检索与生成脚本](ml/rag_check.py) · [样例输出](docs/rag.json) · [模型运行记录](https://github.com/THE-ORDER-SOL/ReviewMind/actions/workflows/rag.yml)
 
 ## 一条指令的执行过程
 

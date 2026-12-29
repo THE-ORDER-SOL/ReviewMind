@@ -1,0 +1,91 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "cases": [
+    {
+      "question": "包裹里有什么损坏？",
+      "query": "jar broken",
+      "expected": 4,
+      "retrieved": [
+        4
+      ],
+      "points": [
+        {
+          "text": "包裹里有破损的罐子。",
+          "refs": [
+            4
+          ],
+          "quote": "The package arrived damaged and the jar was broken."
+        }
+      ],
+      "status": "cited"
+    },
+    {
+      "question": "退款等了多久？",
+      "query": "refund month reply",
+      "expected": 6,
+      "retrieved": [
+        6,
+        10,
+        8,
+        12
+      ],
+      "points": [
+        {
+          "text": "退款等待了一个月，客服没有回应。",
+          "refs": [
+            6
+          ],
+          "quote": "My refund took a month and customer service did not reply."
+        }
+      ],
+      "status": "cited"
+    },
+    {
+      "question": "发货时有什么东西漏了？",
+      "query": "bottles leaked",
+      "expected": 10,
+      "retrieved": [
+        10
+      ],
+      "points": [],
+      "status": "rejected"
+    },
+    {
+      "question": "运输途中有几个瓶子发生了泄漏？",
+      "query": "bottles leaked",
+      "expected": 10,
+      "retrieved": [
+        10
+      ],
+      "points": [],
+      "status": "rejected"
+    },
+    {
+      "question": "大家如何评价口味？",
+      "query": "flavors snacks",
+      "expected": 14,
+      "retrieved": [
+        14
+      ],
+      "points": [
+        {
+          "text": "很好吃",
+          "refs": [
+            14
+          ],
+          "quote": "The new flavors taste great and the snacks are always fresh."
+        }
+      ],
+      "status": "cited"
+    },
+    {
+      "question": "能提供电池续航时间吗？",
+      "query": "battery runtime",
+      "expected": null,
+      "retrieved": [],
+      "points": [],
+      "status": "no_evidence"
+    }
+  ]
+}

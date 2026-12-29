@@ -1,0 +1,113 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "cases": [
+    {
+      "question": "包裹里有什么损坏？",
+      "query": "jar broken",
+      "expected": 4,
+      "retrieved": [
+        4
+      ],
+      "points": [
+        {
+          "text": "因为罐子被摔坏了。",
+          "refs": [
+            4
+          ],
+          "quote": "The package arrived damaged and the jar was broken."
+        }
+      ],
+      "status": "cited"
+    },
+    {
+      "question": "退款等了多久？",
+      "query": "refund month reply",
+      "expected": 6,
+      "retrieved": [
+        6,
+        10,
+        8,
+        12
+      ],
+      "points": [
+        {
+          "text": "一个月。",
+          "refs": [
+            6
+          ],
+          "quote": "My refund took a month and customer service did not reply."
+        }
+      ],
+      "status": "cited"
+    },
+    {
+      "question": "发货时有什么东西漏了？",
+      "query": "bottles leaked",
+      "expected": 10,
+      "retrieved": [
+        10
+      ],
+      "points": [
+        {
+          "text": "两个瓶子在运输过程中泄漏了。",
+          "refs": [
+            10
+          ],
+          "quote": "I requested a refund because two bottles leaked during shipping."
+        }
+      ],
+      "status": "cited"
+    },
+    {
+      "question": "运输途中有几个瓶子发生了泄漏？",
+      "query": "bottles leaked",
+      "expected": 10,
+      "retrieved": [
+        10
+      ],
+      "points": [
+        {
+          "text": "两个",
+          "refs": [
+            10
+          ],
+          "quote": "I requested a refund because two bottles leaked during shipping."
+        }
+      ],
+      "status": "cited"
+    },
+    {
+      "question": "大家如何评价口味？",
+      "query": "flavors snacks",
+      "expected": 14,
+      "retrieved": [
+        14
+      ],
+      "points": [
+        {
+          "text": "大家都觉得口味很好。",
+          "refs": [
+            14
+          ],
+          "quote": "The new flavors taste great and the snacks are always fresh."
+        }
+      ],
+      "status": "cited"
+    },
+    {
+      "question": "能提供电池续航时间吗？",
+      "query": "battery runtime",
+      "expected": null,
+      "retrieved": [],
+      "points": [],
+      "status": "no_evidence"
+    }
+  ],
+  "excerpts": {
+    "4": "The package arrived damaged and the jar was broken.",
+    "6": "My refund took a month and customer service did not reply.",
+    "10": "I requested a refund because two bottles leaked during shipping.",
+    "14": "The new flavors taste great and the snacks are always fresh."
+  }
+}

@@ -1,5 +1,9 @@
 # 运行与实验复现指南
 
+## V9 · 检索增强问答
+
+[实时运行 Qwen](deployment.md) · [模型输出和证据](rag.json) · [在线演示](https://the-order-sol.github.io/ReviewMind/)
+
 ## V8 · 新商品测试与英文检索
 
 轻量环境启动后打开评论问答，切换到「英文搜索 · BM25」，输入 `missing items`，也可以直接点击示例。这个模式在「不限星级」时不根据问题猜测星级。检索词去掉停用词后，至少一个词命中才展示评论。
@@ -95,7 +99,7 @@ $python = ".\.venv-v3\Scripts\python.exe"
 
 接口 `GET /api/corpus` 返回商品和年份列表，`POST /api/ask` 接受请求体 `{"question":"退款有哪些问题？","scope":"auto","generate":false}`。可选 product 与 year 使用字符串。scope 支持 auto、low、middle、high、all。
 
-默认返回本地统计、规则建议与引用。若要增加模型摘要，可在启动前通过环境变量设置 `REVIEWMIND_CHAT_URL`（完整的 Chat Completions HTTPS 地址或本机回环 HTTP 地址）、`REVIEWMIND_MODEL`，以及服务需要的 `REVIEWMIND_API_KEY`。不要把密钥写入代码。配置后仍需主动勾选并提交，才会向指定服务发送问题、统计和最多六条评论片段，每条最多 900 个字符。引用编号不在本次检索结果中、格式异常或服务不可用时，页面保留本地结果。编号校验仅验证引用存在，结论是否由原文支持仍需复核。
+默认返回本地统计、规则建议与引用。若要增加模型摘要，可在启动前通过环境变量设置 `REVIEWMIND_CHAT_URL`（完整的 Chat Completions HTTPS 地址或本机回环 HTTP 地址）、`REVIEWMIND_MODEL`，以及服务需要的 `REVIEWMIND_API_KEY`。不要把密钥写入代码。配置后仍需主动勾选并提交，才会向指定服务发送问题、引用编号、星级和最多六条评论片段，每条最多 900 个字符。引用编号不在本次检索结果中、格式异常或服务不可用时，页面保留本地结果。每条摘要需要提供一段至少三个词、至多 220 个字符的连续原文，程序会按编号逐字匹配。引用存在不能保证中文解读正确。
 
 ## V3 · 实时分析
 
