@@ -71,17 +71,84 @@ footer{padding:20px 0 32px}
 #chat aside .rail span{background:#8ce3d6}
 @media(max-width:760px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}}
 @media(max-width:405px){nav button{font-size:12px}}
+.filters .choices{margin:0;gap:5px}
+.filters button{padding:6px 11px}
+#dataset{display:grid;gap:16px}
+#dataset .layout{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+#summaryGrid{display:grid;grid-template-columns:repeat(4,1fr);background:#142949;border-radius:16px;color:white;padding:22px 8px}
+#summaryGrid>div{padding:0 20px;border-left:1px solid #39506f}
+#summaryGrid>div:first-child{border:none}
+#summaryGrid strong{display:block;font-size:clamp(22px,3vw,32px);line-height:1.55}
+#summaryGrid small{color:#c4d4ed}
+#summaryGrid div:nth-child(3) strong{color:#87e7d6}
+#summaryGrid div:last-child strong{color:#ffbc91}
+.dist{display:grid;grid-template-columns:6em 1fr 3.6em 4.5em;gap:8px;align-items:center;font-size:14px;margin-top:12px;text-align:right}
+.dist span:first-child{text-align:left}
+.dist .rail{margin:0;height:10px}
+#trendChart{display:flex;gap:4px;margin:18px 0 10px;align-items:end}
+#trendChart button{flex:1;min-width:0;padding:0;font-size:12px;border:none;background:transparent;color:var(--muted)}
+#trendChart i{height:145px;display:flex;align-items:end;justify-content:center;border-bottom:1px solid #d6deeb;background:linear-gradient(#edf1f7 1px,transparent 1px) 0 0/100% 33.33%}
+#trendChart b{display:flex;align-items:end;width:68%;max-width:44px;border-radius:5px 5px 0 0;background:#8299fb;overflow:hidden}
+#trendChart button[aria-pressed=true] b,#trendChart button:hover b{background:var(--blue)}
+#trendChart em{width:100%;background:#e97d43}
+#trendRead,#finding{padding:10px 12px;background:#f2f5fc;border-radius:9px;color:var(--ink);font-size:14px}
+#finding{margin-top:15px}
+#samplePath{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:15px}
+#samplePath div{border-top:2px solid #dbe4f7;padding-top:10px}
+#samplePath strong{color:var(--blue);font-size:20px}
+@media(max-width:900px){#dataset .layout,#samplePath{grid-template-columns:1fr}#tabs{gap:6px;justify-content:space-between}#summaryGrid>div{padding:0 10px}}
+@media(max-width:760px){#tabs{grid-template-columns:repeat(4,minmax(0,1fr))}#tabs button{font-size:12px;padding:7px 0}#summaryGrid{grid-template-columns:1fr 1fr;row-gap:16px;padding:16px 5px}#summaryGrid>div:nth-child(3){border:0}#yearPick{display:grid;grid-template-columns:repeat(4,1fr);width:100%}.filters button{padding:6px;font-size:13px}.dist{font-size:12px;gap:5px;grid-template-columns:5em 1fr 3.3em 4.25em}#trendChart{gap:1px}#trendChart button{font-size:11px}}
 </style>
 </head>
 <body>
 <header><div>
   <span class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#3455ec"/><path d="M9 22V14M15 26V9M21 22V13M27 18V9" stroke="white" stroke-width="3.6" stroke-linecap="round"/></svg>ReviewMind</span>
-  <small>V10　/　交互演示</small>
+  <small>V11　/　交互演示</small>
 </div></header>
 <main>
-<div class="intro"><h1>从一条评论到商品决策</h1><p>Amazon Reviews 2023 · Subscription Boxes　/　16,205 条有效正文　/　641 款父商品</p></div>
+<div class="intro"><h1>从一条评论到商品决策</h1><p>Amazon Reviews 2023 · Subscription Boxes　/　16,216 条评分 · 16,205 条有效正文　/　641 款父商品</p></div>
 <nav aria-label="演示场景" id="tabs"></nav>
-<section id="compare" class="layout">
+<section id="dataset">
+  <div class="row filters">
+    <div id="yearPick" class="choices" role="group" aria-label="评分年份"></div>
+    <div id="purchasePick" class="choices" role="group" aria-label="购买状态"></div>
+  </div>
+  <div id="summaryGrid" aria-live="polite"></div>
+  <div class="layout">
+    <article>
+      <div class="row"><h2 id="trendTitle">评论量趋势</h2><small>蓝色为 3–5 星，橙色为 1–2 星</small></div>
+      <div id="trendChart" aria-label="选择时间查看数量"></div>
+      <div id="trendRead" aria-live="polite"></div>
+      <p id="rangeNote"></p>
+    </article>
+    <article>
+      <h2>星级分布</h2>
+      <p id="ratingNote"></p>
+      <div id="ratingRows"></div>
+    </article>
+  </div>
+  <div class="layout">
+    <article>
+      <h2>低星评论里，哪些话题最常出现？</h2>
+      <p id="topicBase"></p>
+      <div id="topicRows"></div>
+      <p id="finding"></p>
+    </article>
+    <article>
+      <h2>正文情感与星级一致吗？</h2>
+      <p>离线看板的 TF-IDF + 逻辑回归模型只读正文。下方按当前全部评分记录统计，包含训练样本。</p>
+      <div id="sentRows"></div>
+      <p id="sentNote" class="stat"></p>
+      <p>星级仅作为情感的近似标签。分歧可能来自褒贬混合的表达或模型误判，独立测试结果见「模型评估」。</p>
+    </article>
+  </div>
+  <article>
+    <div class="row"><h2>同一批数据，为什么有三种样本量？</h2><small>完整数据集 · 不随上方筛选变化</small></div>
+    <div id="samplePath"></div>
+    <p id="sampleNote" class="stat"></p>
+  </article>
+</section>
+<section id="compare" class="layout" hidden>
   <article>
     <h2>哪款商品的低星率更高？</h2>
     <p>固定同一对商品，切换筛选条件，观察结论是否改变。</p>
@@ -206,6 +273,7 @@ footer{padding:20px 0 32px}
 <script type="application/json" id="ragReport">{"model":"Qwen/Qwen2.5-1.5B-Instruct","revision":"989aa7980e4cf806f80c7fef2b1adb7bc71aa306","cases":[{"question":"包裹里有什么损坏？","query":"jar broken","expected":4,"retrieved":[4],"points":[{"text":"因为罐子被摔坏了。","refs":[4],"quote":"The package arrived damaged and the jar was broken."}],"status":"cited"},{"question":"退款等了多久？","query":"refund month reply","expected":6,"retrieved":[6,10,8,12],"points":[{"text":"一个月。","refs":[6],"quote":"My refund took a month and customer service did not reply."}],"status":"cited"},{"question":"发货时有什么东西漏了？","query":"bottles leaked","expected":10,"retrieved":[10],"points":[{"text":"两个瓶子在运输过程中泄漏了。","refs":[10],"quote":"I requested a refund because two bottles leaked during shipping."}],"status":"cited"},{"question":"运输途中有几个瓶子发生了泄漏？","query":"bottles leaked","expected":10,"retrieved":[10],"points":[{"text":"两个","refs":[10],"quote":"I requested a refund because two bottles leaked during shipping."}],"status":"cited"},{"question":"大家如何评价口味？","query":"flavors snacks","expected":14,"retrieved":[14],"points":[{"text":"大家都觉得口味很好。","refs":[14],"quote":"The new flavors taste great and the snacks are always fresh."}],"status":"cited"},{"question":"能提供电池续航时间吗？","query":"battery runtime","expected":null,"retrieved":[],"points":[],"status":"no_evidence"}],"excerpts":{"4":"The package arrived damaged and the jar was broken.","6":"My refund took a month and customer service did not reply.","10":"I requested a refund because two bottles leaked during shipping.","14":"The new flavors taste great and the snacks are always fresh."}}</script>
 <script type="application/json" id="productReport">{"baseline":{"accuracy":0.7749269243260799,"macro":0.6408483783122798,"classes":{"neg":{"precision":0.7450980392156863,"recall":0.7505197505197505,"f1-score":0.7477990678404972,"support":962.0},"neu":{"precision":0.27671232876712326,"recall":0.2936046511627907,"f1-score":0.28490832157968976,"support":344.0},"pos":{"precision":0.8982758620689655,"recall":0.8815566835871405,"f1-score":0.8898377455166525,"support":1773.0}},"matrix":[[722,150,89,1],[155,101,88,0],[92,114,1563,4]]},"distilbert":{"accuracy":0.7979863592075349,"macro":0.6877237572482257,"classes":{"neg":{"precision":0.8120567375886525,"recall":0.7141372141372141,"f1-score":0.7599557522123892,"support":962.0},"neu":{"precision":0.3228346456692913,"recall":0.47674418604651164,"f1-score":0.38497652582159625,"support":344.0},"pos":{"precision":0.9310144927536231,"recall":0.9058093626621545,"f1-score":0.9182389937106918,"support":1773.0}},"matrix":[[687,215,60,0],[121,164,59,0],[38,129,1606,0]]},"train":11047,"val":1587,"test":3079,"history":[{"epoch":1,"train_loss":0.6775276240605816,"val_macro":0.6828196798849054,"val_accuracy":0.8638941398865785,"seconds":31.1},{"epoch":2,"train_loss":0.46506892521694104,"val_macro":0.7145591230216445,"val_accuracy":0.8638941398865785,"seconds":30.5},{"epoch":3,"train_loss":0.36801281348686904,"val_macro":0.6926134526580506,"val_accuracy":0.8594833018273472,"seconds":31.9}],"best_epoch":2,"seed":42,"max_length":128,"batch":24,"bf16":true,"product_counts":[447,64,128]}</script>
 <script type="application/json" id="retrieval">{"documents":16205,"device":"cuda","seed":42,"selected":"bm25","dev":{"queries":1244,"products":146,"scores":{"tfidf":{"hit1":67,"hit5":160,"hit10":217,"mrr10":0.086401},"dense":{"hit1":8,"hit5":14,"hit10":14,"mrr10":0.007958},"rrf":{"hit1":35,"hit5":126,"hit10":196,"mrr10":0.060087},"linear":{"hit1":39,"hit5":85,"hit10":106,"mrr10":0.046817},"bm25":{"hit1":139,"hit5":241,"hit10":295,"mrr10":0.148301},"bm25_dense":{"hit1":102,"hit5":186,"hit10":237,"mrr10":0.112596}}},"test":{"queries":5215,"products":343,"scores":{"tfidf":{"hit1":220,"hit5":519,"hit10":720,"mrr10":0.067189},"dense":{"hit1":31,"hit5":61,"hit10":69,"mrr10":0.008418},"rrf":{"hit1":102,"hit5":433,"hit10":638,"mrr10":0.045551},"linear":{"hit1":139,"hit5":276,"hit10":355,"mrr10":0.038038},"bm25":{"hit1":471,"hit5":864,"hit10":1046,"mrr10":0.122705},"bm25_dense":{"hit1":340,"hit5":624,"hit10":774,"mrr10":0.088896}}},"test_slices":{"shared":{"queries":3714,"products":302,"scores":{"tfidf":{"hit1":220,"hit5":519,"hit10":720,"mrr10":0.094344},"dense":{"hit1":30,"hit5":59,"hit10":65,"mrr10":0.011344},"rrf":{"hit1":102,"hit5":433,"hit10":638,"mrr10":0.063961},"linear":{"hit1":139,"hit5":276,"hit10":355,"mrr10":0.053411},"bm25":{"hit1":464,"hit5":854,"hit10":1035,"mrr10":0.169962},"bm25_dense":{"hit1":334,"hit5":615,"hit10":764,"mrr10":0.122803}}},"disjoint":{"queries":1501,"products":230,"scores":{"tfidf":{"hit1":0,"hit5":0,"hit10":0,"mrr10":0.0},"dense":{"hit1":1,"hit5":2,"hit10":4,"mrr10":0.001177},"rrf":{"hit1":0,"hit5":0,"hit10":0,"mrr10":0.0},"linear":{"hit1":0,"hit5":0,"hit10":0,"mrr10":0.0},"bm25":{"hit1":7,"hit5":10,"hit10":11,"mrr10":0.005774},"bm25_dense":{"hit1":6,"hit5":9,"hit10":10,"mrr10":0.004997}}}},"paired_hit5":{"tfidf":{"wins":394,"losses":49,"delta":0.066155,"ci95":[0.058347,0.076486]},"rrf":{"wins":478,"losses":47,"delta":0.082646,"ci95":[0.074568,0.093217]}}}</script>
+<script type="application/json" id="datasetReport">{"years":["2017","2018","2019","2020","2021","2022","2023"],"groups":{"all/any":{"n":16216,"stars":[2576,1491,1752,1663,8734],"products":641,"sentiments":{"pos":10116,"neg":4187,"neu":1879,"unk":34},"disagreements":910,"topics":[["价格与价值",1602],["续订与售后",1185],["其他",1016],["规格与数量",869],["产品质量",866],["包装与配送",560],["选品与重复",230],["口味与气味",195]],"months":[]},"all/verified":{"n":14262,"stars":[2020,1278,1613,1543,7808],"products":588,"sentiments":{"pos":9085,"neg":3417,"neu":1729,"unk":31},"disagreements":826,"topics":[["价格与价值",1271],["续订与售后",873],["其他",856],["规格与数量",736],["产品质量",663],["包装与配送",439],["选品与重复",183],["口味与气味",166]],"months":[]},"2017/any":{"n":730,"stars":[61,60,59,94,456],"products":5,"sentiments":{"pos":555,"neg":116,"neu":58,"unk":1},"disagreements":20,"topics":[["价格与价值",41],["其他",41],["续订与售后",29],["包装与配送",20],["产品质量",18],["规格与数量",14],["选品与重复",7]],"months":[["2017-01",39,15],["2017-02",28,8],["2017-03",38,15],["2017-04",18,2],["2017-05",136,8],["2017-06",68,8],["2017-07",84,10],["2017-08",111,17],["2017-09",65,10],["2017-10",37,4],["2017-11",44,10],["2017-12",62,14]]},"2017/verified":{"n":687,"stars":[50,53,56,92,436],"products":4,"sentiments":{"pos":534,"neg":98,"neu":55,"unk":0},"disagreements":16,"topics":[["价格与价值",38],["其他",29],["续订与售后",27],["包装与配送",18],["产品质量",15],["规格与数量",12],["选品与重复",7]],"months":[["2017-01",27,8],["2017-02",27,8],["2017-03",35,13],["2017-04",18,2],["2017-05",133,8],["2017-06",67,7],["2017-07",75,8],["2017-08",104,15],["2017-09",64,9],["2017-10",36,3],["2017-11",41,8],["2017-12",60,14]]},"2018/any":{"n":1947,"stars":[346,221,212,210,958],"products":45,"sentiments":{"pos":1130,"neg":590,"neu":222,"unk":5},"disagreements":118,"topics":[["价格与价值",221],["续订与售后",174],["其他",156],["规格与数量",154],["产品质量",97],["包装与配送",65],["选品与重复",31],["口味与气味",17]],"months":[["2018-01",99,15],["2018-02",53,6],["2018-03",69,14],["2018-04",97,21],["2018-05",98,19],["2018-06",103,23],["2018-07",111,46],["2018-08",293,94],["2018-09",217,58],["2018-10",275,76],["2018-11",243,71],["2018-12",289,124]]},"2018/verified":{"n":1760,"stars":[281,191,204,201,883],"products":40,"sentiments":{"pos":1049,"neg":492,"neu":214,"unk":5},"disagreements":111,"topics":[["价格与价值",179],["续订与售后",141],["规格与数量",134],["其他",132],["产品质量",81],["包装与配送",48],["选品与重复",24],["口味与气味",17]],"months":[["2018-01",97,14],["2018-02",50,4],["2018-03",68,14],["2018-04",90,21],["2018-05",94,19],["2018-06",100,22],["2018-07",90,32],["2018-08",256,80],["2018-09",196,43],["2018-10",249,65],["2018-11",209,53],["2018-12",261,105]]},"2019/any":{"n":3088,"stars":[389,256,330,350,1763],"products":157,"sentiments":{"pos":2047,"neg":678,"neu":357,"unk":6},"disagreements":173,"topics":[["价格与价值",256],["其他",176],["续订与售后",166],["规格与数量",138],["产品质量",120],["包装与配送",101],["选品与重复",41],["口味与气味",36]],"months":[["2019-01",269,68],["2019-02",200,37],["2019-03",221,47],["2019-04",261,47],["2019-05",244,38],["2019-06",229,36],["2019-07",291,48],["2019-08",297,57],["2019-09",240,52],["2019-10",256,57],["2019-11",230,70],["2019-12",350,88]]},"2019/verified":{"n":2742,"stars":[305,224,300,324,1589],"products":148,"sentiments":{"pos":1851,"neg":560,"neu":325,"unk":6},"disagreements":156,"topics":[["价格与价值",200],["其他",157],["规格与数量",123],["续订与售后",119],["产品质量",96],["包装与配送",77],["选品与重复",34],["口味与气味",30]],"months":[["2019-01",233,51],["2019-02",175,30],["2019-03",190,36],["2019-04",243,37],["2019-05",203,25],["2019-06",204,34],["2019-07",254,41],["2019-08",268,50],["2019-09",212,41],["2019-10",233,51],["2019-11",206,62],["2019-12",321,71]]},"2020/any":{"n":4244,"stars":[651,381,466,393,2353],"products":272,"sentiments":{"pos":2680,"neg":1056,"neu":504,"unk":4},"disagreements":241,"topics":[["价格与价值",436],["续订与售后",305],["其他",235],["产品质量",231],["规格与数量",208],["包装与配送",144],["选品与重复",53],["口味与气味",52]],"months":[["2020-01",430,108],["2020-02",271,53],["2020-03",18,5],["2020-04",111,32],["2020-05",258,71],["2020-06",336,73],["2020-07",451,94],["2020-08",568,125],["2020-09",402,96],["2020-10",407,98],["2020-11",410,123],["2020-12",582,154]]},"2020/verified":{"n":3745,"stars":[529,330,442,363,2081],"products":260,"sentiments":{"pos":2378,"neg":886,"neu":477,"unk":4},"disagreements":226,"topics":[["价格与价值",349],["续订与售后",224],["其他",212],["产品质量",182],["规格与数量",181],["包装与配送",121],["口味与气味",44],["选品与重复",39]],"months":[["2020-01",385,82],["2020-02",224,37],["2020-03",18,5],["2020-04",90,26],["2020-05",217,60],["2020-06",294,56],["2020-07",403,83],["2020-08",509,105],["2020-09",359,83],["2020-10",351,83],["2020-11",368,108],["2020-12",527,131]]},"2021/any":{"n":3674,"stars":[685,349,417,355,1868],"products":349,"sentiments":{"pos":2167,"neg":1058,"neu":444,"unk":5},"disagreements":203,"topics":[["价格与价值",401],["续订与售后",307],["产品质量",238],["其他",235],["规格与数量",228],["包装与配送",134],["口味与气味",59],["选品与重复",55]],"months":[["2021-01",417,135],["2021-02",370,107],["2021-03",399,115],["2021-04",390,96],["2021-05",357,99],["2021-06",340,103],["2021-07",408,120],["2021-08",267,71],["2021-09",184,42],["2021-10",188,47],["2021-11",158,44],["2021-12",196,55]]},"2021/verified":{"n":3178,"stars":[540,295,379,325,1639],"products":317,"sentiments":{"pos":1914,"neg":854,"neu":406,"unk":4},"disagreements":187,"topics":[["价格与价值",326],["续订与售后",223],["其他",195],["规格与数量",184],["产品质量",177],["包装与配送",104],["口味与气味",49],["选品与重复",47]],"months":[["2021-01",356,106],["2021-02",325,87],["2021-03",345,90],["2021-04",348,81],["2021-05",316,90],["2021-06",301,80],["2021-07",348,93],["2021-08",230,62],["2021-09",156,35],["2021-10",153,34],["2021-11",130,32],["2021-12",170,45]]},"2022/any":{"n":2066,"stars":[362,182,226,219,1077],"products":349,"sentiments":{"pos":1251,"neg":556,"neu":249,"unk":10},"disagreements":127,"topics":[["价格与价值",212],["续订与售后",163],["其他",139],["产品质量",133],["规格与数量",100],["包装与配送",80],["选品与重复",32],["口味与气味",25]],"months":[["2022-01",235,70],["2022-02",210,50],["2022-03",207,61],["2022-04",208,53],["2022-05",153,53],["2022-06",195,55],["2022-07",164,40],["2022-08",195,48],["2022-09",147,33],["2022-10",158,29],["2022-11",98,29],["2022-12",96,23]]},"2022/verified":{"n":1759,"stars":[259,155,198,198,949],"products":305,"sentiments":{"pos":1104,"neg":430,"neu":216,"unk":9},"disagreements":104,"topics":[["价格与价值",154],["续订与售后",113],["其他",107],["产品质量",91],["规格与数量",80],["包装与配送",60],["选品与重复",23],["口味与气味",20]],"months":[["2022-01",205,55],["2022-02",188,45],["2022-03",176,48],["2022-04",178,38],["2022-05",128,41],["2022-06",158,39],["2022-07",139,30],["2022-08",164,36],["2022-09",132,23],["2022-10",131,22],["2022-11",79,20],["2022-12",81,17]]},"2023/any":{"n":467,"stars":[82,42,42,42,259],"products":189,"sentiments":{"pos":286,"neg":133,"neu":45,"unk":3},"disagreements":28,"topics":[["续订与售后",41],["价格与价值",35],["其他",34],["产品质量",29],["规格与数量",27],["包装与配送",16],["选品与重复",11],["口味与气味",6]],"months":[["2023-01",92,27],["2023-02",97,28],["2023-03",137,29],["2023-04",67,21],["2023-05",22,6],["2023-06",21,5],["2023-07",14,3],["2023-08",17,5]]},"2023/verified":{"n":391,"stars":[56,30,34,40,231],"products":162,"sentiments":{"pos":255,"neg":97,"neu":36,"unk":3},"disagreements":26,"topics":[["续订与售后",26],["价格与价值",25],["其他",24],["规格与数量",22],["产品质量",21],["包装与配送",11],["选品与重复",9],["口味与气味",6]],"months":[["2023-01",74,18],["2023-02",78,16],["2023-03",123,26],["2023-04",54,15],["2023-05",19,3],["2023-06",17,4],["2023-07",12,2],["2023-08",14,2]]}},"start":"2017-01-24","end":"2023-08-30","samples":{"bodies":16205,"noTokens":17,"duplicates":486,"labels":{"neg":3985,"pos":10008,"neu":1720},"split":[10998,1572,3143]}}</script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -236,8 +304,93 @@ function bar(title,rate,color,caption){
   if(caption)item.append(node("small",caption));
   return item;
 }
-const sections=["compare","classify","evaluate","retrieve","rag","chat"];
-choices("tabs",["01 商品对比","02 情感分析","03 模型评估","04 检索实验","05 证据问答","06 连续追问"],i=>{
+function datasetView(){
+  const report=JSON.parse($("datasetReport").textContent);
+  const {groups,years,samples}=report, fmt=n=>n.toLocaleString("en-US");
+  const low=g=>g.stars[0]+g.stars[1], base=groups["all/any"];
+  let year="all", scope="any";
+  function dist(name,count,total,color){
+    const row=node("div","","dist"),rail=node("div","","rail"),fill=node("span");
+    fill.style.width=pct(count/total);
+    fill.style.background=color;
+    rail.append(fill);
+    row.append(node("span",name),rail,node("span",fmt(count)),node("b",pct(count/total)));
+    return row;
+  }
+  function trend(group){
+    const annual=year==="all";
+    const bins=annual?years.map(y=>{
+      const g=groups[y+"/"+scope];
+      return [y,g.n,low(g)];
+    }):group.months;
+    $("trendTitle").textContent=annual?"年度评论量":"月度评论量 · "+year;
+    const peak=Math.max(...bins.map(b=>b[1]));
+    const columns=bins.map(([date,n,bad])=>{
+      const btn=node("button"),plot=node("i"),total=node("b"),part=node("em");
+      const detail=date+"　"+fmt(n)+" 条评分 · 低星 "+fmt(bad)+" 条（"+pct(bad/n)+"）";
+      btn.setAttribute("aria-label",detail);
+      total.style.height=pct(n/peak);
+      part.style.height=pct(bad/n);
+      total.append(part);
+      plot.append(total);
+      btn.append(plot,node("span",annual?date:date.slice(-2)));
+      btn.onclick=()=>{
+        columns.forEach(c=>c.setAttribute("aria-pressed",String(c===btn)));
+        $("trendRead").textContent=detail;
+      };
+      return btn;
+    });
+    $("trendChart").replaceChildren(...columns);
+    columns[bins.findIndex(b=>b[1]===peak)].click();
+    $("rangeNote").textContent="点击柱形查看数量。原始记录覆盖 "+report.start+" 至 "+report.end+"（UTC），首尾年份不完整。";
+  }
+  function draw(){
+    const g=groups[year+"/"+scope],{n,stars,sentiments:s}=g;
+    const bad=low(g),good=stars[3]+stars[4],verified=groups[year+"/verified"].n;
+    const mean=stars.reduce((sum,c,i)=>sum+(i+1)*c,0)/n;
+    const totals=[
+      ["评分记录",fmt(n),fmt(g.products)+" 款父商品"],
+      ["平均星级",mean.toFixed(2)+" / 5","已验证购买 "+pct(verified/n)],
+      ["好评率",pct(good/n),"4–5 星 · "+fmt(good)+" 条"],
+      ["低星率",pct(bad/n),"1–2 星 · "+fmt(bad)+" 条"]
+    ];
+    $("summaryGrid").replaceChildren(...totals.map(([name,num,sub])=>{
+      const box=node("div");
+      box.append(node("small",name),node("strong",num),node("small",sub));
+      return box;
+    }));
+    trend(g);
+    $("ratingNote").textContent="共 "+fmt(n)+" 条评分，含没有正文的记录。";
+    const colors=["#d26435","#ef9862","#94a3b8","#43aba0","var(--teal)"];
+    $("ratingRows").replaceChildren(...[5,4,3,2,1].map(k=>dist(k+" 星",stars[k-1],n,colors[k-1])));
+    const topics=g.topics.filter(([t])=>t!=="其他");
+    const other=g.topics.find(([t])=>t==="其他")?.[1]||0;
+    $("topicBase").textContent="按 "+fmt(bad)+" 条低星评论计算。关键词可同时命中多个主题，有 "+fmt(other)+" 条未命中。";
+    $("topicRows").replaceChildren(...topics.map(([title,count])=>dist(title,count,bad,"var(--blue)")));
+    const [name,hits]=topics[0];
+    $("finding").textContent="「"+name+"」提及最多，涉及 "+fmt(hits)+" 条低星评论（"+pct(hits/bad)+"）。提及率不能直接说明差评原因。";
+    $("sentRows").replaceChildren(dist("正面",s.pos,n,colors[4]),dist("中性",s.neu,n,colors[2]),
+      dist("负面",s.neg,n,colors[0]),dist("未识别",s.unk,n,"#bac6d9"));
+    $("sentNote").textContent="模型识别了 "+fmt(n-s.unk)+" 条正文，其中 "+fmt(g.disagreements)+" 条预测与星级标签不一致（"+pct(g.disagreements/(n-s.unk))+"）。";
+  }
+  choices("yearPick",["全部年份",...years],i=>{year=i?years[i-1]:"all";draw();});
+  choices("purchasePick",["全部购买状态","仅已验证购买"],i=>{scope=i?"verified":"any";draw();});
+  const {bodies,noTokens,duplicates,split,labels:l}=samples;
+  const cards=[
+    ["评分看板",base.n,"每条评分计一次。统计星级、时间和购买状态时保留无正文记录。"],
+    ["商品对比与问答",bodies,"清理 HTML 和空白后，跳过 "+fmt(base.n-bodies)+" 条没有正文的记录。"],
+    ["情感分类实验",l.pos+l.neu+l.neg,"从原始记录独立处理。排除 "+fmt(noTokens)+" 条无有效词元的记录，按规范化文本去掉 "+fmt(duplicates)+" 条重复记录。"]
+  ];
+  $("samplePath").replaceChildren(...cards.map(([title,n,copy])=>{
+    const item=node("div");
+    item.append(node("h3",title),node("strong",fmt(n)+" 条"),node("p",copy));
+    return item;
+  }));
+  $("sampleNote").textContent="按星级生成弱标签，负面 "+fmt(l.neg)+" 条，中性 "+fmt(l.neu)+" 条，正面 "+fmt(l.pos)+" 条。分层随机划分后，训练集、验证集和测试集分别有 "+split.map(fmt).join("、")+" 条。";
+}
+datasetView();
+const sections=["dataset","compare","classify","evaluate","retrieve","rag","chat"];
+choices("tabs",["数据集分析","商品对比","情感分析","模型评估","检索实验","证据问答","连续追问"],i=>{
   sections.forEach((id,j)=>$(id).hidden=i!==j);
 });
 choices("scopes",["全部年份","仅已验证购买","2021 年","2022 年"],i=>{
@@ -386,6 +539,7 @@ const ReviewTurns=(()=>{
   return {resolve,lookup,prompts};
 })();
 if(typeof module!=="undefined")module.exports=ReviewTurns;
+
 /* end turns */
 const table=JSON.parse($("dialogue").textContent);
 $("topicHelp").textContent=table.config.intents.map(t=>t[0]).join("、");
@@ -425,8 +579,8 @@ $("prompts").replaceChildren(...ReviewTurns.prompts.map(text=>{
   const button=node("button",text);button.onclick=()=>askCount(text);return button;
 }));
 askCount(ReviewTurns.prompts[0]);
-if(globalThis.location?.hash==="#chat")$("tabs").children[5].click();
-if(globalThis.location?.hash==="#rag")$("tabs").children[4].click();
+const initialTab=sections.indexOf(globalThis.location?.hash.slice(1));
+if(initialTab>0)$("tabs").children[initialTab].click();
 </script>
 </body>
 </html>

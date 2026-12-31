@@ -4,7 +4,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const html=fs.readFileSync(path.join(__dirname,"..","docs","demo.html"),"utf8");
-function render(){
+function render(hash=""){
   const els={};
   const node=()=>({style:{},children:[],append(...xs){this.children.push(...xs);},
     replaceChildren(...xs){this.children=xs;},setAttribute(k,v){this[k]=v;},click(){this.onclick();}});
@@ -12,16 +12,17 @@ function render(){
   els.payload.textContent=html.match(/id="payload">(.+?)<\/script>/)[1];
   els.retrieval.textContent=html.match(/id="retrieval">(.+?)<\/script>/)[1];
   els.productReport.textContent=html.match(/id="productReport">(.+?)<\/script>/)[1];
+  els.datasetReport.textContent=html.match(/id="datasetReport">(.+?)<\/script>/)[1];
   els.dialogue.textContent=html.match(/id="dialogue">(.+?)<\/script>/)[1];
   els.direct.textContent=html.match(/id="direct">(.+?)<\/script>/)[1];
   els.ragReport.textContent=html.match(/id="ragReport">(.+?)<\/script>/)[1];
   const document={getElementById:id=>els[id],createElement:node};
-  vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],{document});
+  vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],{document,location:{hash}});
   return els;
 }
 test("retrieval demo covers both splits, overlap groups and every cutoff",()=>{
   const ui=render();
-  ui.tabs.children[3].click();
+  ui.tabs.children[4].click();
   assert.ok(!ui.retrieve.hidden&&ui.evaluate.hidden);
   const report=JSON.parse(fs.readFileSync(path.join(__dirname,"..","docs","retrieval.json"),"utf8"));
   assert.deepEqual(JSON.parse(ui.retrieval.textContent),report);
@@ -53,14 +54,14 @@ test("showcase uses embedded assets and updates each product scope",()=>{
 });
 test("five authored examples, negation contrast, and both test matrices",()=>{
   const ui=render();
-  ui.tabs.children[1].click();
+  ui.tabs.children[2].click();
   assert.ok(ui.compare.hidden&&!ui.classify.hidden);
   for(const [i,label] of ["正面","负面","中性","正面","负面"].entries()){
     ui.phrases.children[i].click();
     assert.equal(ui.scores.children.length,3);
     assert.ok(ui.verdict.textContent.includes(label));
   }
-  ui.tabs.children[2].click();
+  ui.tabs.children[3].click();
   for(const [i,score] of ["0.6415","0.6900"].entries()){
     ui.models.children[i].click();
     assert.ok(ui.performance.textContent.includes(score));
@@ -86,7 +87,7 @@ test("product-disjoint evaluation displays the exported counts and both models",
 
 test("RAG replay shows saved answers, provenance and the no-hit branch",()=>{
   const ui=render();
-  ui.tabs.children[4].click();
+  ui.tabs.children[5].click();
   assert.ok(!ui.rag.hidden&&ui.retrieve.hidden);
   const report=JSON.parse(fs.readFileSync(path.join(__dirname,"..","docs","rag.json"),"utf8"));
   assert.deepEqual(JSON.parse(ui.ragReport.textContent),report);
@@ -124,7 +125,7 @@ test("direct generation failures keep the review visible",()=>{
 
 test("interactive counts preserve filters and reset history",()=>{
   const ui=render();
-  ui.tabs.children[5].click();
+  ui.tabs.children[6].click();
   assert.equal(ui.chat.hidden,false);
   const ask=q=>{ui.chatInput.value=q;ui.chatForm.onsubmit({preventDefault(){}});};
   assert.match(ui.chatFraction.textContent,/85 条命中 .*4067/);
@@ -158,4 +159,40 @@ test("published resolver and table match the local project",()=>{
   assert.ok(lf(html).includes(lf(fs.readFileSync(path.join(__dirname,"..","turns.js"),"utf8"))));
   assert.deepEqual(JSON.parse(render().dialogue.textContent),
     JSON.parse(fs.readFileSync(path.join(__dirname,"..","docs","dialogue.json"),"utf8")));
+});
+
+test("dataset dashboard matches source aggregates in all 16 views",()=>{
+  const ui=render(), report=JSON.parse(ui.datasetReport.textContent);
+  assert.deepEqual(report,JSON.parse(fs.readFileSync(path.join(__dirname,"..","docs","dataset.json"),"utf8")));
+  assert.ok(!ui.dataset.hidden&&ui.compare.hidden);
+  assert.equal(render("#chat").chat.hidden,false);
+  assert.equal(render("#rag").rag.hidden,false);
+  const {groups,years,samples}=report, base=groups["all/any"];
+  const sum=xs=>xs.reduce((a,b)=>a+b,0);
+  assert.deepEqual(base.stars,[2576,1491,1752,1663,8734]);
+  assert.equal(base.products,641);
+  assert.equal(samples.bodies,16205);
+  assert.equal(base.n-samples.noTokens-samples.duplicates,sum(samples.split));
+  assert.equal(sum(Object.values(samples.labels)),15713);
+  assert.deepEqual(samples.split,[10998,1572,3143]);
+  assert.equal(ui.summaryGrid.children[3].children[1].textContent,"25.08%");
+  for(const [j,scope] of ["any","verified"].entries()){
+    ui.purchasePick.children[j].click();
+    assert.equal(sum(years.map(y=>groups[y+"/"+scope].n)),groups["all/"+scope].n);
+    for(const [i,y] of ["all",...years].entries()){
+      ui.yearPick.children[i].click();
+      const g=groups[y+"/"+scope];
+      assert.equal(ui.summaryGrid.children[0].children[1].textContent,g.n.toLocaleString("en-US"));
+      assert.equal(sum(g.stars),g.n);
+      assert.equal(sum(Object.values(g.sentiments)),g.n);
+      assert.ok(g.disagreements<=g.n-g.sentiments.unk);
+      assert.equal(ui.trendChart.children.length,i?g.months.length:years.length);
+      if(i){
+        assert.equal(sum(g.months.map(m=>m[1])),g.n);
+        assert.equal(sum(g.months.map(m=>m[2])),g.stars[0]+g.stars[1]);
+        ui.trendChart.children[0].click();
+        assert.ok(ui.trendRead.textContent.startsWith(g.months[0][0]));
+      }
+    }
+  }
 });

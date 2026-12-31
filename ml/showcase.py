@@ -34,7 +34,7 @@ def build():
         raise ValueError("Check demo template and exported values")
     for tag, filename in (("retrieval", "retrieval.json"), ("productReport", "product.json"),
                           ("ragReport", "rag.json"), ("direct", "rag-direct.json"),
-                          ("dialogue", "dialogue.json")):
+                          ("dialogue", "dialogue.json"), ("datasetReport", "dataset.json")):
         values = json.loads((ROOT / "docs" / filename).read_text(encoding="utf-8"))
         new, n = re.subn(rf'(?<=<script type="application/json" id="{tag}">).*?(?=</script>)',
                          lambda _:js(values), new, flags=re.S)
